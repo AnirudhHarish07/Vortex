@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://vortex-pgfo.onrender.com/api/:path*" },
+    { "source": "/health", "destination": "https://vortex-pgfo.onrender.com/health" }
+  ]
+}
