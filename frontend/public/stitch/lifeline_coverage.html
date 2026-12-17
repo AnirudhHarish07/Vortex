@@ -560,6 +560,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         updateSelectedInfoPanel(ROWS.find(x => x.boxId === selectedBox));
         renderTable();
         renderMapMarkers(firstLoad);
+        if (firstLoad) {
+          // Arriving from an unregistered alert (?register=BOX-014): open the drawer with what we already know.
+          const want = new URLSearchParams(location.search).get('register');
+          if (want) {
+            const row = ROWS.find(r => r.boxId === want);
+            document.getElementById('regBox').value = want;
+            if (row && row.lat != null) { document.getElementById('regLat').value = row.lat; document.getElementById('regLon').value = row.lng; }
+            document.getElementById('registerDrawer').hidden = false;
+            document.getElementById('regName').focus();
+          }
+        }
         firstLoad = false;
       }
       let firstLoad = true;

@@ -408,6 +408,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       <h3 id="tvPersonName" class="mt-2 text-[18px] font-bold text-on-surface">Elena Vance</h3>
       <p id="tvAddress" class="text-body-sm text-on-surface-variant">412 Harborview Rd, Fl 3 · Near Old Pier  (Saved GPS)</p>
+      <a id="tvRegister" hidden href="#" class="mt-2 glass-chip-active px-3 py-2 inline-flex items-center justify-center gap-1.5 text-[12px] font-semibold text-primary hover:brightness-110">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">person_add</span>
+        <span>Register this household</span>
+      </a>
 
       <!-- 2-Column Telemetry Glass Grid -->
       <div class="glass-panel mt-2 p-3 grid grid-cols-2 gap-x-3">
@@ -553,6 +557,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           contacts: h && (h.contact1_phone || h.contact2_phone)
             ? [h.contact1_phone, h.contact2_phone].filter(Boolean).join(' · ') : 'Missing',
           timeline: history.join('\n'),
+          unregistered: !(item.household && item.household.verified),
           statusIdx: Math.max(0, ['New', 'Assigned', 'Reached', 'Closed'].indexOf(item.status)),
           spareSeconds: item.time_to_spare_s,
           lat: item.lat != null ? Number(item.lat) : null,
@@ -814,6 +819,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         document.getElementById('tvPersonName').textContent = a.name;
         document.getElementById('tvAddress').textContent = a.address;
+        const reg = document.getElementById('tvRegister');
+        reg.hidden = !a.unregistered;
+        reg.href = '/stitch/lifeline_coverage.html?register=' + encodeURIComponent(a.boxId);
         document.getElementById('tvDependency').textContent = a.dependency;
         document.getElementById('tvCanWalk').textContent = a.canWalk;
         document.getElementById('tvBackupHours').textContent = a.backupHours;
