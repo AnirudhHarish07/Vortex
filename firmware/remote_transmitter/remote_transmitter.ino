@@ -1,42 +1,40 @@
 /*
-  REMOTE TRANSMITTER  (ESP32 38-pin + LoRa module)
-  -------------------------------------------------
-  Sends one LoRa packet per button press and waits for an ACK from the
-  main box. Retries if no ACK arrives.
+  REMOTE TRANSMITTER  (ESP32 38-pin, built-in Bluetooth Classic / SPP)
+  --------------------------------------------------------------------
+  Sends one packet per button press over the ESP32's on-board Bluetooth
+  to the main box and waits for an ACK. Retries (reconnecting if needed)
+  when no ACK arrives. No external radio module is required.
 
-  Library required (Arduino Library Manager): "LoRa" by Sandeep Mistry
-  (works with SX1276/SX1278 modules, e.g. RFM95, Ra-02).
-  >>> If your module is different (SX126x, LLCC68, E22...), this library
-  >>> will NOT work: replace the LoRa calls with your module's library.
-
-  Pins and radio settings are assigned below. Assumes an SX1278/SX1276 LoRa
-  module (e.g. Ra-02 / RFM95) wired to the ESP32 default VSPI pins.
+  Uses the "BluetoothSerial" library bundled with the ESP32 Arduino core.
+  Board: any classic ESP32 (ESP32-S3 / C3 have NO Bluetooth Classic).
+  Partition scheme: choose one with enough app space (e.g. "Huge APP")
+  if the sketch does not fit, since Bluetooth stack is large.
 */
 
-#include <SPI.h>
-#include <LoRa.h>
+#include <BluetoothSerial.h>
+#include <esp_system.h>
+#include <esp_mac.h>        // esp_read_mac / ESP_MAC_BT
 
-// ======================= LoRa module =======================
-// LoRa module wiring (ESP32 GPIO -> module pin)
-#define LORA_SCK    18
-#define LORA_MISO   19
-#define LORA_MOSI   23
-#define LORA_SS      5   // chip select (NSS)
-#define LORA_RST    14   // reset
-#define LORA_DIO0   26   // DIO0 / IRQ
+#if !defined(CONFIG_BT_ENABLED) || !defined(CONFIG_BLUEDROID_ENABLED)
+#error Bluetooth is not enabled. Select a classic ESP32 board.
+#endif
 
-// Radio settings. MUST be identical on both boards.
-#define LORA_FREQ_HZ   433E6   // 433E6 for a 433 MHz module (match your module's label and local rules)
-#define LORA_SF        9       // spreading factor 6..12
-#define LORA_BW_HZ     125E3   // bandwidth
-#define LORA_CR_DENOM  5       // coding rate 4/5 .. 4/8
-#define LORA_SYNCWORD  0x42    // private network ID (avoid 0x34, used by LoRaWAN)
-#define LORA_TX_POWER  17      // dBm, 2..20; check legal limit
+// ======================= Bluetooth =========================
+// Name of the main box (must match BOX_BT_NAME in main_box_receiver.ino)
+#define BOX_BT_NAME     "VortexBox"
+#define REMOTE_BT_NAME  "VortexRemote"
+#define CONNECT_TIMEOUT_MS 10000
+
+// Bluetooth MAC of the main box. Flash main_box_receiver first, open its
+// Serial Monitor, and copy the line "For the remote use: {...}" here.
+// Left as zeros it falls back to connecting by name (unreliable).
+uint8_t BOX_MAC[6] = {0x38, 0x3E, 0x51, 0x6F, 0xFA, 0xB6};   // main box 38:3E:51:6F:FA:B6
+
+BluetoothSerial SerialBT;
 
 // ======================= buttons ===========================
 // Each button connects its GPIO to GND when pressed
-// (internal pull-ups used). Avoid GPIO 34-39 (no internal pull-up) and
-// pins used above.
+// (internal pull-ups used). Avoid GPIO 34-39 (no internal pull-up).
 #define PIN_BTN_VENTILATOR  13
 #define PIN_BTN_DIALYSIS    25
 #define PIN_BTN_OXYGEN      27
@@ -103,39 +101,66 @@ void setLed(bool on) {
   if (PIN_STATUS_LED >= 0) digitalWrite(PIN_STATUS_LED, on ? HIGH : LOW);
 }
 
+// Make sure the link to the main box is up. Returns true if connected.
+bool ensureConnected() {
+  if (SerialBT.connected()) return true;
+  bool haveMac = false;
+  for (int i = 0; i < 6; i++) if (BOX_MAC[i]) haveMac = true;
+
+  // Try the MAC first (no scan). If that fails, fall back to the name once.
+  for (int method = (haveMac ? 0 : 1); method < 2 && !SerialBT.connected(); method++) {
+    SerialBT.disconnect();                     // clear any half-open state
+    delay(100);
+    if (method == 0) {
+      Serial.println("[REMOTE] connecting by MAC address ...");
+      SerialBT.connect(BOX_MAC);
+    } else {
+      Serial.printf("[REMOTE] connecting to \"%s\" by name ...\n", BOX_BT_NAME);
+      SerialBT.connect(BOX_BT_NAME);
+    }
+    unsigned long start = millis();
+    while (!SerialBT.connected() && millis() - start < CONNECT_TIMEOUT_MS) delay(50);
+  }
+  if (SerialBT.connected()) Serial.println("[REMOTE] Bluetooth link up");
+  else Serial.println("[REMOTE] connect failed (is the main box powered and in range?)");
+  return SerialBT.connected();
+}
+
 // Send packet and wait for matching ACK. Returns true if acknowledged.
 bool sendWithAck(uint8_t buttonId) {
   uint8_t seq = ++seqCounter;
 
   for (int attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-    LoRa.beginPacket();
-    LoRa.write(PKT_MAGIC);
-    LoRa.write(buttonId);
-    LoRa.write(seq);
-    LoRa.write((uint8_t)(PKT_MAGIC ^ buttonId ^ seq));
-    LoRa.endPacket();               // blocks until sent
+    if (!ensureConnected()) {
+      Serial.printf("  no link (attempt %d/%d)\n", attempt, MAX_RETRIES);
+      delay(random(50, 250));
+      continue;
+    }
 
-    LoRa.receive();                 // listen for ACK
+    while (SerialBT.available()) SerialBT.read();   // flush stale bytes
+
+    uint8_t pkt[4] = { PKT_MAGIC, buttonId, seq, (uint8_t)(PKT_MAGIC ^ buttonId ^ seq) };
+    SerialBT.write(pkt, sizeof(pkt));
+    SerialBT.flush();
+
+    // Wait for the 3-byte ACK, resyncing on the ACK magic byte
     unsigned long start = millis();
     while (millis() - start < ACK_TIMEOUT_MS) {
-      int size = LoRa.parsePacket();
-      if (size == 3) {
-        uint8_t m = LoRa.read();
-        uint8_t s = LoRa.read();
-        uint8_t b = LoRa.read();
-        if (m == ACK_MAGIC && s == seq && b == buttonId) {
-          LoRa.idle();
-          return true;
-        }
-      } else {
-        while (LoRa.available()) LoRa.read();   // discard unexpected data
+      if (SerialBT.available() >= 3 && SerialBT.peek() != ACK_MAGIC) {
+        SerialBT.read();                              // drop garbage byte
+        continue;
+      }
+      if (SerialBT.available() >= 3) {
+        uint8_t m = SerialBT.read();
+        uint8_t s = SerialBT.read();
+        uint8_t b = SerialBT.read();
+        if (m == ACK_MAGIC && s == seq && b == buttonId) return true;
       }
       delay(2);
     }
     Serial.printf("  no ACK (attempt %d/%d)\n", attempt, MAX_RETRIES);
     delay(random(50, 250));         // random back-off
   }
-  LoRa.idle();
   return false;
 }
 
@@ -148,25 +173,33 @@ void setup() {
   if (PIN_BUZZER >= 0) pinMode(PIN_BUZZER, OUTPUT);
   for (int i = 0; i < NUM_BUTTONS; i++) pinMode(buttons[i].pin, INPUT_PULLUP);
 
-  SPI.begin(LORA_SCK, LORA_MISO, LORA_MOSI, LORA_SS);
-  LoRa.setPins(LORA_SS, LORA_RST, LORA_DIO0);
-
-  if (!LoRa.begin(LORA_FREQ_HZ)) {
-    Serial.println("[REMOTE] LoRa init FAILED - check wiring/pins/frequency");
+  // true = act as Bluetooth master (initiates the connection to the box)
+  if (!SerialBT.begin(REMOTE_BT_NAME, true)) {
+    Serial.println("[REMOTE] Bluetooth init FAILED");
     while (true) { setLed(true); delay(150); setLed(false); delay(150); }
   }
-  LoRa.setSpreadingFactor(LORA_SF);
-  LoRa.setSignalBandwidth(LORA_BW_HZ);
-  LoRa.setCodingRate4(LORA_CR_DENOM);
-  LoRa.setSyncWord(LORA_SYNCWORD);
-  LoRa.setTxPower(LORA_TX_POWER);
-  LoRa.enableCrc();
 
-  Serial.println("[REMOTE] LoRa ready. Press a button.");
+  // Print this remote's Bluetooth MAC: put it in ALLOWED_REMOTE_MAC in main_box_receiver.ino
+  uint8_t mac[6];
+  esp_read_mac(mac, ESP_MAC_BT);
+  Serial.printf("[REMOTE] My Bluetooth MAC: %02X:%02X:%02X:%02X:%02X:%02X\n",
+                mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  Serial.printf("[REMOTE] For the box use: {0x%02X, 0x%02X, 0x%02X, 0x%02X, 0x%02X, 0x%02X}\n",
+                mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+
+  Serial.println("[REMOTE] Bluetooth ready. Press a button.");
+  ensureConnected();                 // optional early connect; retried on press
 }
 
 void loop() {
   unsigned long now = millis();
+
+  // Keep the link up in the background so a press is delivered instantly
+  static unsigned long lastLinkCheck = 0;
+  if (!SerialBT.connected() && now - lastLinkCheck > 5000) {
+    ensureConnected();
+    lastLinkCheck = millis();
+  }
 
   for (int i = 0; i < NUM_BUTTONS; i++) {
     Button &b = buttons[i];

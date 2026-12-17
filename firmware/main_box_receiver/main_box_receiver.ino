@@ -1,182 +1,300 @@
 /*
-  MAIN-BOX RECEIVER  (ESP32 38-pin + LoRa module)
-  ------------------------------------------------
-  Receives button packets from the remote, validates them, replies with an
-  ACK, and updates the alert state. Output actions (buzzer, relay, display)
-  are left as clearly marked hooks.
+  MAIN BOX RECEIVER  (ESP32 38-pin, built-in Bluetooth Classic / SPP)
+  -------------------------------------------------------------------
+  Receives button packets from the remote over the ESP32's on-board
+  Bluetooth, ACKs them, and prints one record per packet on USB serial
+  for the backend serial bridge:
 
-  Library required (Arduino Library Manager): "LoRa" by Sandeep Mistry
-  (SX1276/SX1278 modules). Different module => use its own library.
+    BOX|id|msg|event|age|mains|outage|lat|lon|live|batt
 
-  Pins and radio settings are assigned below. Assumes an SX1278/SX1276 LoRa
-  module (e.g. Ra-02 / RFM95) wired to the ESP32 default VSPI pins.
+  Uses the "BluetoothSerial" library bundled with the ESP32 Arduino core.
+  Board: classic ESP32 only (S3 / C3 have no Bluetooth Classic).
 */
 
-#include <SPI.h>
-#include <LoRa.h>
+#include <BluetoothSerial.h>
+#include <TinyGPS++.h>      // Library Manager: "TinyGPSPlus" by Mikal Hart
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
+#include <esp_system.h>
+#include <esp_mac.h>        // esp_read_mac / ESP_MAC_BT
 
-// ======================= LoRa module =======================
-#define LORA_SCK    18
-#define LORA_MISO   19
-#define LORA_MOSI   23
-#define LORA_SS      5
-#define LORA_RST    14
-#define LORA_DIO0   26
+// Defined before any function so the Arduino auto-prototypes can see it
+struct PendingAlert {
+  uint32_t msg;
+  char     event;
+  double   lat, lon;
+  bool     live;
+  uint32_t pressedAt;   // millis() when received, used for age_s
+};
 
-// Radio settings: MUST match the remote exactly.
-#define LORA_FREQ_HZ   433E6
-#define LORA_SF        9
-#define LORA_BW_HZ     125E3
-#define LORA_CR_DENOM  5
-#define LORA_SYNCWORD  0x42
-#define LORA_TX_POWER  17
+#if !defined(CONFIG_BT_ENABLED) || !defined(CONFIG_BLUEDROID_ENABLED)
+#error Bluetooth is not enabled. Select a classic ESP32 board.
+#endif
 
-// Optional outputs on the main box (-1 = unused)
-#define PIN_BUZZER        -1
-#define PIN_STATUS_LED     2
+// ======================= Bluetooth =========================
+// Must match BOX_BT_NAME in remote_transmitter.ino
+#define BOX_BT_NAME "VortexBox"
+
+BluetoothSerial SerialBT;
+
+// Only this remote may connect. Flash remote_transmitter.ino, read the line
+// "[REMOTE] For the box use: {...}" in its Serial Monitor and paste it here.
+// All zeros = allow ANY device (not recommended).
+const uint8_t ALLOWED_REMOTE_MAC[6] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+
+volatile bool btAuthorized = false;     // current client is the allowed remote
+volatile bool btRejectPending = false;  // an unknown device connected: drop it
+
+bool macRestrictionOn() {
+  for (int i = 0; i < 6; i++) if (ALLOWED_REMOTE_MAC[i]) return true;
+  return false;
+}
+
+void btEvent(esp_spp_cb_event_t event, esp_spp_cb_param_t *param) {
+  if (event == ESP_SPP_SRV_OPEN_EVT) {                 // a device connected to us
+    const uint8_t *a = param->srv_open.rem_bda;
+    bool ok = !macRestrictionOn() || memcmp(a, ALLOWED_REMOTE_MAC, 6) == 0;
+    btAuthorized = ok;
+    btRejectPending = !ok;
+    Serial.printf("[BOX] Bluetooth client %02X:%02X:%02X:%02X:%02X:%02X %s\n",
+                  a[0], a[1], a[2], a[3], a[4], a[5], ok ? "ACCEPTED" : "REJECTED");
+  } else if (event == ESP_SPP_CLOSE_EVT) {
+    btAuthorized = false;
+  }
+}
+
+// ======================= Box identity / telemetry ==========
+// BOX_LAT/BOX_LON are the fallback position used until the GPS gets a fix.
+#define BOX_ID        "BOX-014"
+#define BOX_LAT       13.032
+#define BOX_LON       80.178
+// true  = always send BOX_LAT/BOX_LON as a live GPS position (no GPS fix needed)
+// false = use the real GPS module (BOX_LAT/BOX_LON only as fallback before a fix)
+#define USE_HARDCODED_LOCATION  true
+#define BOX_MAINS     1      // 1 = mains present
+#define BOX_BATT_PCT  70
+
+// ======================= GPS module (NEO-6M / NEO-7M / NEO-8M) ===========
+// GPS TX  -> ESP32 GPIO16 (RX2)
+// GPS RX  -> ESP32 GPIO17 (TX2)
+// GPS VCC -> 3V3 (or 5V for modules with an on-board regulator), GPS GND -> GND
+#define GPS_RX_PIN     16
+#define GPS_TX_PIN     17
+#define GPS_BAUD       9600
+#define GPS_FIX_MAX_AGE_MS 10000   // fix older than this is no longer "live"
+
+HardwareSerial GPSSerial(2);
+TinyGPSPlus gps;
+
+// Last good position (starts at the fallback constants)
+double lastLat = BOX_LAT;
+double lastLon = BOX_LON;
+
+// Returns true if the GPS has a current fix; updates lastLat/lastLon.
+bool gpsLive() {
+  if (USE_HARDCODED_LOCATION) {       // behave as if the GPS reported this position
+    lastLat = BOX_LAT;
+    lastLon = BOX_LON;
+    return true;
+  }
+  if (gps.location.isValid() && gps.location.age() < GPS_FIX_MAX_AGE_MS) {
+    lastLat = gps.location.lat();
+    lastLon = gps.location.lng();
+    return true;
+  }
+  return false;
+}
+
+// ======================= Wi-Fi (mobile hotspot) + backend ================
+// WIFI_SSID, WIFI_PASSWORD and DEVICE_TOKEN live in secrets.h (git-ignored).
+// Copy secrets.example.h to secrets.h and fill it in. Use a 2.4 GHz hotspot.
+#include "secrets.h"
+
+// Full URL of the alert endpoint, e.g. "https://your-backend.example.com/api/alerts"
+#define BACKEND_URL    "https://vortex-pgfo.onrender.com/api/alerts"
+// DEVICE_TOKEN (in secrets.h) must match this box's entry in the server's DEVICE_TOKENS
+
+#define HTTP_TIMEOUT_MS   6000
+#define RETRY_INTERVAL_MS 3000
+#define QUEUE_SIZE        16     // alerts buffered while offline
+
+PendingAlert queueBuf[QUEUE_SIZE];
+int qHead = 0, qCount = 0;
+unsigned long lastAttempt = 0;
+unsigned long lastWifiTry = 0;
+
+void enqueueAlert(const PendingAlert &a) {
+  if (qCount == QUEUE_SIZE) { qHead = (qHead + 1) % QUEUE_SIZE; qCount--; }  // drop oldest
+  queueBuf[(qHead + qCount) % QUEUE_SIZE] = a;
+  qCount++;
+}
+
+// POST one alert as JSON. Returns true when the server stored it (or already had it).
+bool postAlert(const PendingAlert &a) {
+  char body[256];
+  snprintf(body, sizeof(body),
+    "{\"box\":\"%s\",\"msg\":%lu,\"event\":\"%c\",\"age_s\":%lu,\"mains\":%d,"
+    "\"lat\":%.6f,\"lon\":%.6f,\"live\":%d,\"batt\":%d,\"route\":\"wifi\"}",
+    BOX_ID, (unsigned long)a.msg, a.event, (unsigned long)((millis() - a.pressedAt) / 1000),
+    BOX_MAINS, a.lat, a.lon, a.live ? 1 : 0, BOX_BATT_PCT);
+
+  HTTPClient http;
+  WiFiClientSecure secure;
+  bool https = String(BACKEND_URL).startsWith("https");
+  if (https) {
+    secure.setInsecure();      // skips certificate check; load the server CA for production
+    http.begin(secure, BACKEND_URL);
+  } else {
+    http.begin(BACKEND_URL);
+  }
+  http.setTimeout(HTTP_TIMEOUT_MS);
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("x-device-token", DEVICE_TOKEN);
+  int code = http.POST((uint8_t*)body, strlen(body));
+  Serial.printf("[BOX] backend POST msg=%lu -> HTTP %d\n", (unsigned long)a.msg, code);
+  http.end();
+  // 2xx = stored. 4xx (bad data/token) will never succeed on retry, so drop it too.
+  return (code >= 200 && code < 300) || (code >= 400 && code < 500);
+}
+
+// Keeps Wi-Fi connected and drains the queue; call every loop().
+void networkService() {
+  unsigned long now = millis();
+  if (WiFi.status() != WL_CONNECTED) {
+    if (now - lastWifiTry > 10000) {
+      lastWifiTry = now;
+      Serial.println("[BOX] Wi-Fi connecting...");
+      WiFi.disconnect();
+      WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    }
+    return;
+  }
+  if (qCount == 0 || now - lastAttempt < RETRY_INTERVAL_MS) return;
+  lastAttempt = now;
+  if (postAlert(queueBuf[qHead])) {
+    qHead = (qHead + 1) % QUEUE_SIZE;
+    qCount--;
+    lastAttempt = 0;           // send the next queued alert right away
+  }
+}
+
+#define PIN_STATUS_LED 2     // -1 disables
 
 // ======================= Protocol (same on both sides) ===================
 #define PKT_MAGIC  0xA5
 #define ACK_MAGIC  0x5A
 
-enum ButtonId : uint8_t {
-  BTN_VENTILATOR = 1,
-  BTN_DIALYSIS   = 2,
-  BTN_OXYGEN     = 3,
-  BTN_WHEELCHAIR = 4,
-  BTN_CANCEL     = 5,
-  BTN_EVACUATE   = 6
-};
+// Packet: [MAGIC][button][seq][checksum]   checksum = MAGIC ^ button ^ seq
+// ACK:    [ACK_MAGIC][seq][button]
 
-// Alert state held by the main box
-bool alertVentilator = false;
-bool alertDialysis   = false;
-bool alertOxygen     = false;
-bool alertWheelchair = false;
-bool alertEvacuate   = false;
-
-uint8_t lastSeq = 0;
-bool    haveSeq = false;
-
-const char* buttonName(uint8_t id) {
+const char* eventCode(uint8_t id) {
   switch (id) {
-    case BTN_VENTILATOR: return "VENTILATOR";
-    case BTN_DIALYSIS:   return "DIALYSIS";
-    case BTN_OXYGEN:     return "OXYGEN CYLINDER";
-    case BTN_WHEELCHAIR: return "WHEELCHAIR PATIENT";
-    case BTN_CANCEL:     return "CANCEL";
-    case BTN_EVACUATE:   return "EVACUATE";
-    default:             return "UNKNOWN";
+    case 1: return "V";   // VENTILATOR
+    case 2: return "D";   // DIALYSIS
+    case 3: return "O";   // OXYGEN
+    case 4: return "W";   // WHEELCHAIR
+    case 5: return "C";   // CANCEL
+    case 6: return "E";   // EVACUATE
+    default: return nullptr;
   }
 }
 
-void printStatus() {
-  Serial.println("---- ALERT STATUS ----");
-  Serial.printf("Ventilator : %s\n", alertVentilator ? "ACTIVE" : "-");
-  Serial.printf("Dialysis   : %s\n", alertDialysis   ? "ACTIVE" : "-");
-  Serial.printf("Oxygen     : %s\n", alertOxygen     ? "ACTIVE" : "-");
-  Serial.printf("Wheelchair : %s\n", alertWheelchair ? "ACTIVE" : "-");
-  Serial.printf("EVACUATE   : %s\n", alertEvacuate   ? "ACTIVE" : "-");
-  Serial.println("----------------------");
+uint32_t msgCounter = 0;      // message number; retries reuse the same one
+uint8_t  lastSeq = 0;
+uint8_t  lastButton = 0;
+uint32_t lastMsg = 0;
+bool     haveLast = false;
+
+void blink() {
+  if (PIN_STATUS_LED < 0) return;
+  digitalWrite(PIN_STATUS_LED, HIGH); delay(60); digitalWrite(PIN_STATUS_LED, LOW);
 }
 
-// Hook: drive your real outputs here (buzzer, relays, display, MQTT...)
-void updateOutputs() {
-  bool any = alertVentilator || alertDialysis || alertOxygen ||
-             alertWheelchair || alertEvacuate;
-  if (PIN_STATUS_LED >= 0) digitalWrite(PIN_STATUS_LED, any ? HIGH : LOW);
-  if (PIN_BUZZER >= 0)     digitalWrite(PIN_BUZZER, alertEvacuate ? HIGH : LOW);
-  // add your own actions here
-}
-
-void handleButton(uint8_t id) {
-  switch (id) {
-    case BTN_VENTILATOR: alertVentilator = true; break;
-    case BTN_DIALYSIS:   alertDialysis   = true; break;
-    case BTN_OXYGEN:     alertOxygen     = true; break;
-    case BTN_WHEELCHAIR: alertWheelchair = true; break;
-    case BTN_EVACUATE:   alertEvacuate   = true; break;
-    case BTN_CANCEL:     // clears everything
-      alertVentilator = alertDialysis = alertOxygen = false;
-      alertWheelchair = alertEvacuate = false;
-      break;
-  }
-  updateOutputs();
-  printStatus();
-}
-
-void sendAck(uint8_t seq, uint8_t buttonId) {
-  delay(30);   // let the remote switch to receive mode
-  LoRa.beginPacket();
-  LoRa.write(ACK_MAGIC);
-  LoRa.write(seq);
-  LoRa.write(buttonId);
-  LoRa.endPacket();
+void sendAck(uint8_t seq, uint8_t button) {
+  uint8_t ack[3] = { ACK_MAGIC, seq, button };
+  SerialBT.write(ack, sizeof(ack));
+  SerialBT.flush();
 }
 
 void setup() {
   Serial.begin(115200);
   delay(300);
-  Serial.println("\n[MAIN BOX] starting");
-
   if (PIN_STATUS_LED >= 0) pinMode(PIN_STATUS_LED, OUTPUT);
-  if (PIN_BUZZER >= 0)     pinMode(PIN_BUZZER, OUTPUT);
 
-  SPI.begin(LORA_SCK, LORA_MISO, LORA_MOSI, LORA_SS);
-  LoRa.setPins(LORA_SS, LORA_RST, LORA_DIO0);
-
-  if (!LoRa.begin(LORA_FREQ_HZ)) {
-    Serial.println("[MAIN BOX] LoRa init FAILED - check wiring/pins/frequency");
+  SerialBT.register_callback(btEvent);         // checks who connects (MAC allow-list)
+  if (!SerialBT.begin(BOX_BT_NAME)) {          // slave: waits for the remote
+    Serial.println("[BOX] Bluetooth init FAILED");
     while (true) delay(1000);
   }
-  LoRa.setSpreadingFactor(LORA_SF);
-  LoRa.setSignalBandwidth(LORA_BW_HZ);
-  LoRa.setCodingRate4(LORA_CR_DENOM);
-  LoRa.setSyncWord(LORA_SYNCWORD);
-  LoRa.setTxPower(LORA_TX_POWER);
-  LoRa.enableCrc();
+  Serial.printf("[BOX] Bluetooth ready as \"%s\"\n", BOX_BT_NAME);
 
-  LoRa.receive();
-  Serial.println("[MAIN BOX] listening...");
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  Serial.printf("[BOX] Wi-Fi connecting to \"%s\"\n", WIFI_SSID);
+
+  GPSSerial.begin(GPS_BAUD, SERIAL_8N1, GPS_RX_PIN, GPS_TX_PIN);
+  Serial.println("[BOX] GPS started (waiting for fix, can take 1-5 min outdoors)");
+
+  // Print this board's Bluetooth MAC: copy it into BOX_MAC in remote_transmitter.ino
+  uint8_t mac[6];
+  esp_read_mac(mac, ESP_MAC_BT);
+  Serial.printf("[BOX] Bluetooth MAC: %02X:%02X:%02X:%02X:%02X:%02X\n",
+                mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  Serial.printf("[BOX] For the remote use: {0x%02X, 0x%02X, 0x%02X, 0x%02X, 0x%02X, 0x%02X}\n",
+                mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 }
 
 void loop() {
-  int size = LoRa.parsePacket();
-  if (size == 0) return;
+  // Feed GPS characters continuously
+  while (GPSSerial.available()) gps.encode(GPSSerial.read());
 
-  if (size != 4) {                       // wrong length: discard
-    while (LoRa.available()) LoRa.read();
+  networkService();      // Wi-Fi reconnect + upload queued alerts
+
+  // Kick out any device that is not the allowed remote, and ignore its data
+  if (btRejectPending) {
+    btRejectPending = false;
+    SerialBT.disconnect();
+  }
+  if (SerialBT.hasClient() && !btAuthorized) {
+    while (SerialBT.available()) SerialBT.read();
     return;
   }
 
-  uint8_t magic = LoRa.read();
-  uint8_t btn   = LoRa.read();
-  uint8_t seq   = LoRa.read();
-  uint8_t csum  = LoRa.read();
-  int rssi = LoRa.packetRssi();
-  float snr = LoRa.packetSnr();
-
-  if (magic != PKT_MAGIC || csum != (uint8_t)(magic ^ btn ^ seq) ||
-      btn < BTN_VENTILATOR || btn > BTN_EVACUATE) {
-    Serial.println("[MAIN BOX] invalid packet ignored");
-    LoRa.receive();
+  // Need a full 4-byte packet; resync on the magic byte
+  if (SerialBT.available() >= 1 && SerialBT.peek() != PKT_MAGIC) {
+    SerialBT.read();
     return;
   }
+  if (SerialBT.available() < 4) return;
 
-  Serial.printf("[MAIN BOX] %s (seq %u, RSSI %d dBm, SNR %.1f)\n",
-                buttonName(btn), seq, rssi, snr);
+  uint8_t magic  = SerialBT.read();
+  uint8_t button = SerialBT.read();
+  uint8_t seq    = SerialBT.read();
+  uint8_t sum    = SerialBT.read();
 
-  // Always ACK (the remote may have missed an earlier ACK),
-  // but only act once per sequence number (ignore retries).
-  bool duplicate = haveSeq && seq == lastSeq;
-  sendAck(seq, btn);
-  if (!duplicate) {
-    lastSeq = seq;
-    haveSeq = true;
-    handleButton(btn);
-  } else {
-    Serial.println("[MAIN BOX] duplicate retry, ACK resent only");
-  }
+  if (magic != PKT_MAGIC || sum != (uint8_t)(magic ^ button ^ seq)) return;  // corrupt
+  const char* code = eventCode(button);
+  if (!code) return;
 
-  LoRa.receive();                        // back to listening
+  sendAck(seq, button);
+
+  // Duplicate (remote retried because an ACK was lost): ACK again, don't re-report
+  if (haveLast && seq == lastSeq && button == lastButton) return;
+
+  haveLast = true;
+  lastSeq = seq;
+  lastButton = button;
+  lastMsg = ++msgCounter;
+
+  // BOX|id|msg|event|age|mains|outage|lat|lon|live|batt
+  bool live = gpsLive();
+  Serial.printf("BOX|%s|%lu|%s|0|%d|0|%.6f|%.6f|%d|%d\n",
+                BOX_ID, (unsigned long)lastMsg, code,
+                BOX_MAINS, lastLat, lastLon, live ? 1 : 0, BOX_BATT_PCT);
+
+  // Queue for upload to the backend (sent when Wi-Fi is up)
+  enqueueAlert({ lastMsg, code[0], lastLat, lastLon, live, millis() });
+  blink();
 }
