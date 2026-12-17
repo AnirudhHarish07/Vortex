@@ -39,5 +39,61 @@
     return Math.floor(s / 3600) + 'h ' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + 'm';
   }
 
-  window.VIORA = { session, logout, api, esc, hm, duration };
+  /* Header chips shared by every page: connection state, last-synced time and the signed-in role. */
+  const header = {
+    _conn: null, _sync: null,
+    init() {
+      const h = document.querySelector('header');
+      if (!h) return;
+      const leaves = [...h.querySelectorAll('span')].filter((el) => !el.querySelector('span') || el.children.length === 0);
+      for (const el of leaves) {
+        const t = el.textContent.trim();
+        if (/^Online via|^Connecting|^Offline via/.test(t)) this._conn = el;
+        else if (/^Last synced|^Syncing/.test(t)) this._sync = el;
+        else if (/Responder|Admin|Hari R\./.test(t) && el.previousElementSibling) {
+          const s = session() || {};
+          const role = ({ super_admin: 'Super Admin', admin: 'Admin', responder: 'Responder', family: 'Household' })[s.role] || s.role || 'User';
+          el.textContent = s.role === 'family' && s.box_id ? s.box_id + ' · Household' : role;
+          el.previousElementSibling.textContent = role.slice(0, 2).toUpperCase();
+        }
+      }
+      if (this._conn) this._conn.textContent = 'Connecting…';
+      if (this._sync) this._sync.textContent = 'Syncing…';
+    },
+    ok() {
+      if (this._conn) { this._conn.textContent = 'Online'; this._conn.parentElement.style.color = '#2ECC8F'; }
+      if (this._sync) this._sync.textContent = 'Last synced ' + hm(new Date().toISOString());
+    },
+    fail(message) {
+      if (this._conn) { this._conn.textContent = 'Cannot reach server'; this._conn.parentElement.style.color = '#FFB020'; }
+      if (this._sync) this._sync.textContent = message || 'Sync failed';
+    }
+  };
+
+  /** The open (not closed / withdrawn / cancelled) alerts of a ranked feed, one per box, highest rank first. */
+  function openByBox(feed) {
+    const seen = new Set();
+    return feed.filter((a) => {
+      if (seen.has(a.box_id) || a.withdrawn || a.event === 'CANCEL' || a.status === 'Closed') return false;
+      seen.add(a.box_id);
+      return true;
+    });
+  }
+
+  /** NOW / SOON / COUNTDOWN / URGENT / CLOSED label for a ranked alert. */
+  function urgencyOf(item) {
+    const level = Array.isArray(item.rank) ? item.rank[0] : 2;
+    if (level >= 8) return 'closed';
+    if (/^urgent/i.test(item.priority_reason || '')) return 'urgent';
+    return level === 0 ? 'now' : level === 1 ? 'soon' : 'countdown';
+  }
+
+  const NEED = {
+    VENTILATOR: ['Ventilator', 'pulmonology'], OXYGEN: ['Oxygen', 'air'], DIALYSIS: ['Dialysis', 'water_drop'],
+    WHEELCHAIR: ['Wheelchair', 'accessible'], EVACUATE: ['Evacuate', 'directions_run'], POWER_OFF: ['Power Off', 'power_off'],
+    POWER_ON: ['Power On', 'power'], CHECKIN: ['Check-in', 'check_circle'], CANCEL: ['Cancelled', 'cancel']
+  };
+  const ROUTES = { wifi: 'Wi-Fi', lora: 'LoRa', mesh: 'Mesh', cellular: 'Cellular' };
+
+  window.VIORA = { session, logout, api, esc, hm, duration, header, openByBox, urgencyOf, NEED, ROUTES };
 })();

@@ -243,9 +243,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="flex items-center gap-4">
         <span class="glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-status-online">
           <span class="material-symbols-outlined text-[15px]" aria-hidden="true">cell_tower</span>
-          <span>Online via Cellular</span>
+          <span>Connecting…</span>
         </span>
-        <span class="text-body-sm text-on-surface-variant">Last synced 2 min ago</span>
+        <span class="text-body-sm text-on-surface-variant">Syncing…</span>
         <span class="text-body-sm font-medium text-on-surface inline-flex items-center gap-2">
           <span class="w-7 h-7 rounded-full glass-chip inline-flex items-center justify-center text-[11px] font-semibold text-primary">HR</span>
           <span>Hari R. · Responder</span>
@@ -421,37 +421,41 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
         <form id="registerForm" class="flex flex-col gap-3 text-body-sm">
           <label class="flex flex-col gap-1">
+            <span class="text-label-md text-on-surface-variant">Resident / contact name</span>
+            <input id="regName" type="text" placeholder="Elena Vance" class="glass-chip h-10 px-3 text-on-surface">
+          </label>
+          <label class="flex flex-col gap-1">
             <span class="text-label-md text-on-surface-variant">Box ID</span>
-            <input type="text" placeholder="BOX-032" class="glass-chip h-10 px-3 text-on-surface">
+            <input id="regBox" type="text" placeholder="BOX-032" class="glass-chip h-10 px-3 text-on-surface">
           </label>
           <label class="flex flex-col gap-1">
             <span class="text-label-md text-on-surface-variant">Address and landmark</span>
-            <input type="text" placeholder="14 Harbor Rd · Near Lighthouse" class="glass-chip h-10 px-3 text-on-surface">
+            <input id="regAddress" type="text" placeholder="14 Harbor Rd · Near Lighthouse" class="glass-chip h-10 px-3 text-on-surface">
           </label>
           <div class="grid grid-cols-2 gap-2">
             <label class="flex flex-col gap-1">
               <span class="text-label-md text-on-surface-variant">Latitude</span>
-              <input type="text" placeholder="13.0320" class="glass-chip h-10 px-3 text-on-surface">
+              <input id="regLat" type="text" placeholder="13.0320" class="glass-chip h-10 px-3 text-on-surface">
             </label>
             <label class="flex flex-col gap-1">
               <span class="text-label-md text-on-surface-variant">Longitude</span>
-              <input type="text" placeholder="80.1780" class="glass-chip h-10 px-3 text-on-surface">
+              <input id="regLon" type="text" placeholder="80.1780" class="glass-chip h-10 px-3 text-on-surface">
             </label>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <label class="flex flex-col gap-1">
               <span class="text-label-md text-on-surface-variant">Emergency Contact 1</span>
-              <input type="text" placeholder="555-0194" class="glass-chip h-10 px-3 text-on-surface">
+              <input id="regC1" type="text" placeholder="555-0194" class="glass-chip h-10 px-3 text-on-surface">
             </label>
             <label class="flex flex-col gap-1">
               <span class="text-label-md text-on-surface-variant">Emergency Contact 2</span>
-              <input type="text" placeholder="555-0188" class="glass-chip h-10 px-3 text-on-surface">
+              <input id="regC2" type="text" placeholder="555-0188" class="glass-chip h-10 px-3 text-on-surface">
             </label>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <label class="flex flex-col gap-1">
               <span class="text-label-md text-on-surface-variant">Dependency type</span>
-              <select class="glass-chip h-10 px-3 text-on-surface">
+              <select id="regDep" class="glass-chip h-10 px-3 text-on-surface">
                 <option class="bg-surface-container">Oxygen</option>
                 <option class="bg-surface-container">Ventilator</option>
                 <option class="bg-surface-container">Dialysis</option>
@@ -461,7 +465,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </label>
             <label class="flex flex-col gap-1">
               <span class="text-label-md text-on-surface-variant">Can walk</span>
-              <select class="glass-chip h-10 px-3 text-on-surface">
+              <select id="regWalk" class="glass-chip h-10 px-3 text-on-surface">
                 <option class="bg-surface-container">No</option>
                 <option class="bg-surface-container">Yes</option>
               </select>
@@ -470,15 +474,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="grid grid-cols-2 gap-2">
             <label class="flex flex-col gap-1">
               <span class="text-label-md text-on-surface-variant">Backup hours (estimate)</span>
-              <input type="text" placeholder="2.0h (est.)" class="glass-chip h-10 px-3 text-on-surface">
+              <input id="regBackup" type="text" placeholder="2.0 (hours)" class="glass-chip h-10 px-3 text-on-surface">
             </label>
             <label class="flex flex-col gap-1">
               <span class="text-label-md text-on-surface-variant">Next dialysis due date</span>
-              <input type="date" class="glass-chip h-10 px-3 text-on-surface">
+              <input id="regDialysis" type="date" class="glass-chip h-10 px-3 text-on-surface">
             </label>
           </div>
           <label class="flex items-center gap-2 mt-1">
-            <input type="checkbox" checked class="rounded border-white/30 bg-transparent text-primary focus:ring-primary">
+            <input id="regConsent" type="checkbox" checked class="rounded border-white/30 bg-transparent text-primary focus:ring-primary">
             <span class="text-body-sm text-on-surface">Household consent recorded for emergency triage</span>
           </label>
           <div class="flex items-center gap-2 pt-3 mt-auto border-t border-white/15">
@@ -490,18 +494,75 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
   </div>
 
+  <script src="/stitch/live.js"></script>
   <script>
     (function () {
-      const ROWS = [
-        { boxId: 'BOX-014', name: 'Elena Vance', address: '412 Harborview Rd · Near Old Pier', dep: 'Oxygen', walk: 'No', backup: '1.5h (est.)', updated: '2d ago', record: 'complete', reconfirm: false, lat: 13.0412, lng: 80.2410, deviceStatus: 'online', lastComm: '1m ago' },
-        { boxId: 'BOX-007', name: 'Marcus Thorne', address: '89 Cedar Ln · Opp. Metro Gate', dep: 'Ventilator', walk: 'No', backup: '0.8h (est.)', updated: '1d ago', record: 'complete', reconfirm: false, lat: 13.0338, lng: 80.2145, deviceStatus: 'online', lastComm: '2m ago' },
-        { boxId: 'BOX-021', name: 'Sora Takahashi', address: '1204 Bay St · Behind Market', dep: 'Dialysis', walk: 'Yes', backup: '2.5h (est.)', updated: '5d ago', record: 'complete', reconfirm: true, lat: 13.0525, lng: 80.2560, deviceStatus: 'warning', lastComm: '18m ago' },
-        { boxId: 'BOX-003', name: 'David Kowalski', address: '550 Oakridge Ave · Block C', dep: 'Wheelchair', walk: 'No', backup: '4.0h (est.)', updated: '3d ago', record: 'complete', reconfirm: false, lat: 13.0210, lng: 80.2280, deviceStatus: 'online', lastComm: '3m ago' },
-        { boxId: 'BOX-019', name: 'Unregistered / Incomplete', address: '218 Pinehurst Ct · Unconfirmed', dep: 'Bedridden', walk: 'No', backup: 'Unknown (est.)', updated: '14d ago', record: 'incomplete', reconfirm: true, lat: 13.0148, lng: 80.1985, deviceStatus: 'incomplete', lastComm: '4h ago' },
-        { boxId: 'BOX-024', name: 'Meera Nair', address: '77 Coastal Hwy · Jetty Gate', dep: 'Oxygen', walk: 'Yes', backup: '3.0h (est.)', updated: '4d ago', record: 'complete', reconfirm: false, lat: 13.0618, lng: 80.2685, deviceStatus: 'offline', lastComm: '2h ago' },
-        { boxId: 'BOX-029', name: 'Arthur Pendelton', address: '19 Lighthouse Way · North Cove', dep: 'Bedridden', walk: 'No', backup: '1.0h (est.)', updated: '12d ago', record: 'incomplete', reconfirm: true, lat: 13.0680, lng: 80.2320, deviceStatus: 'incomplete', lastComm: '1d ago' },
-        { boxId: 'BOX-031', name: 'Priya Menon', address: '604 Creek Rd · Salt Marsh', dep: 'Dialysis', walk: 'Yes', backup: '2.0h (est.)', updated: '6d ago', record: 'complete', reconfirm: false, lat: 13.0275, lng: 80.2495, deviceStatus: 'warning', lastComm: '11m ago' }
-      ];
+      /* ---- Live data (replaces the hard-coded household rows) ---- */
+      const { api, esc, header } = window.VIORA;
+      let ROWS = [];
+      const FRESH_MS = 15 * 60_000, STALE_MS = 60 * 60_000, RECONFIRM_MS = 30 * 86_400_000;
+      const rel = (ms) => {
+        if (!ms) return 'No data yet';
+        const s = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+        return s < 60 ? s + 's ago' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 172800 ? Math.floor(s / 3600) + 'h ago' : Math.floor(s / 86400) + 'd ago';
+      };
+
+      function build(households, feed) {
+        const last = new Map();
+        for (const a of feed) {
+          const t = Date.parse(a.received_at) || 0;
+          const cur = last.get(a.box_id);
+          if (!cur || t > cur.t) last.set(a.box_id, { t, lat: a.lat, lon: a.lon });
+        }
+        ROWS = households.map(h => {
+          const seen = last.get(h.box_id);
+          const complete = Boolean(h.consent && h.verified && h.address && h.backup_hours != null);
+          const age = seen ? Date.now() - seen.t : Infinity;
+          const updatedMs = Date.parse(h.updated_at) || 0;
+          const lat = h.lat != null ? Number(h.lat) : seen && seen.lat != null ? Number(seen.lat) : null;
+          const lng = h.lon != null ? Number(h.lon) : seen && seen.lon != null ? Number(seen.lon) : null;
+          return {
+            boxId: h.box_id, name: (h.consent && h.contact1_name) || 'Unregistered / Incomplete',
+            address: h.address ? h.address + (h.landmark ? ' · ' + h.landmark : '') : 'No address on record',
+            dep: h.dependency || '—', walk: h.consent ? (h.can_walk ? 'Yes' : 'No') : '—',
+            backup: h.backup_hours != null ? h.backup_hours + 'h (est.)' : 'Unknown (est.)',
+            updated: rel(updatedMs), record: complete ? 'complete' : 'incomplete',
+            reconfirm: Boolean(updatedMs) && Date.now() - updatedMs > RECONFIRM_MS,
+            consent: Boolean(h.consent), lat, lng,
+            deviceStatus: !complete ? 'incomplete' : age <= FRESH_MS ? 'online' : age <= STALE_MS ? 'warning' : 'offline',
+            lastComm: seen ? rel(seen.t) : 'No data yet'
+          };
+        }).sort((a, b) => a.boxId.localeCompare(b.boxId));
+      }
+
+      function renderStats() {
+        const n = ROWS.length;
+        const vals = document.querySelectorAll('footer .font-orbitron');
+        const incomplete = ROWS.filter(r => r.record === 'incomplete').length;
+        if (vals.length >= 4) {
+          vals[0].textContent = String(n);
+          vals[1].textContent = String(incomplete);
+          vals[2].textContent = String(ROWS.filter(r => r.reconfirm).length);
+          vals[3].textContent = n ? Math.round(100 * ROWS.filter(r => r.consent).length / n) + '%' : '--';
+        }
+        const badge = document.querySelector('main h1')?.nextElementSibling;
+        if (badge) badge.textContent = n + ' REGISTERED';
+      }
+
+      async function refresh() {
+        try {
+          const [households, feed] = await Promise.all([api('/api/households'), api('/api/alerts')]);
+          build(households, feed);
+          header.ok();
+        } catch (e) { header.fail(e.message); }
+        if (!ROWS.some(r => r.boxId === selectedBox)) selectedBox = ROWS.length ? ROWS[0].boxId : null;
+        renderStats();
+        updateSelectedInfoPanel(ROWS.find(x => x.boxId === selectedBox));
+        renderTable();
+        renderMapMarkers(firstLoad);
+        firstLoad = false;
+      }
+      let firstLoad = true;
 
       const STATUS_META = {
         online: { label: 'Online', color: '#34D399', textCls: 'text-status-online' },
@@ -510,7 +571,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         incomplete: { label: 'Incomplete', color: '#C09BFF', textCls: 'text-urgency-urgent' }
       };
 
-      let selectedBox = 'BOX-014';
+      let selectedBox = null;
       let filter = 'all';
       let mapFilter = 'all';
       let query = '';
@@ -537,7 +598,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       const markerLayer = L.layerGroup().addTo(map);
 
       function updateSelectedInfoPanel(r) {
-        if (!r) return;
+        if (!r) {
+          for (const id of ['covMapBoxId', 'covMapName', 'covMapAddress', 'covMapLastComm', 'covMapDep', 'covMapCoords']) document.getElementById(id).textContent = '';
+          return;
+        }
         const meta = STATUS_META[r.deviceStatus] || STATUS_META.online;
         document.getElementById('covMapBoxId').textContent = r.boxId;
         document.getElementById('covMapName').textContent = r.name;
@@ -545,9 +609,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         badge.textContent = meta.label;
         badge.className = `glass-chip px-2 py-0.5 text-[10px] font-bold ${meta.textCls} shrink-0`;
         document.getElementById('covMapAddress').textContent = r.address;
-        document.getElementById('covMapLastComm').textContent = `Last comm: ${r.lastComm}`;
+        document.getElementById('covMapLastComm').textContent = `Last comm: ${esc(r.lastComm)}`;
         document.getElementById('covMapDep').textContent = r.dep;
-        document.getElementById('covMapCoords').textContent = `${r.lat.toFixed(4)}, ${r.lng.toFixed(4)}`;
+        document.getElementById('covMapCoords').textContent = r.lat != null ? `${r.lat.toFixed(4)}, ${r.lng.toFixed(4)}` : 'No GPS';
       }
 
       function selectDevice(boxId, openPopup) {
@@ -578,7 +642,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         const visible = ROWS.filter(r => {
           const mm = mapFilter === 'all' || r.deviceStatus === mapFilter;
           const mq = !q || r.boxId.toLowerCase().includes(q) || r.name.toLowerCase().includes(q) || r.address.toLowerCase().includes(q);
-          return mm && mq;
+          return mm && mq && r.lat != null && r.lng != null;
         });
 
         const bounds = [];
@@ -596,13 +660,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           marker.bindPopup(`
             <div style="min-width:190px;font-size:12px;line-height:1.45;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
-                <strong style="font-family:Orbitron,sans-serif;color:#2DB8FF;">${r.boxId}</strong>
+                <strong style="font-family:Orbitron,sans-serif;color:#2DB8FF;">${esc(r.boxId)}</strong>
                 <span style="font-size:10px;font-weight:700;color:${meta.color};">${meta.label}</span>
               </div>
-              <div style="font-weight:600;color:#FFFFFF;">${r.name}</div>
-              <div style="font-size:11px;color:rgba(255,255,255,0.75);margin-bottom:4px;">${r.address}</div>
-              <div style="font-size:11px;color:#2EC4D6;">Dependency: <strong style="color:#FFFFFF;">${r.dep}</strong></div>
-              <div style="font-size:10px;color:rgba(255,255,255,0.65);margin-top:2px;">Last comm: ${r.lastComm}</div>
+              <div style="font-weight:600;color:#FFFFFF;">${esc(r.name)}</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.75);margin-bottom:4px;">${esc(r.address)}</div>
+              <div style="font-size:11px;color:#2EC4D6;">Dependency: <strong style="color:#FFFFFF;">${esc(r.dep)}</strong></div>
+              <div style="font-size:10px;color:rgba(255,255,255,0.65);margin-top:2px;">Last comm: ${esc(r.lastComm)}</div>
             </div>
           `);
 
@@ -631,14 +695,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             ? `<span class="glass-chip px-2 py-0.5 text-[11px] font-semibold text-status-online">Complete</span>`
             : `<span class="glass-chip px-2 py-0.5 text-[11px] font-semibold text-urgency-urgent">Incomplete · Urgent</span>`;
           return `
-            <tr data-box="${r.boxId}" class="cov-row cursor-pointer transition-colors ${sel ? 'bg-primary/20 border-l-2 border-primary' : 'hover:bg-white/5'}">
-              <td class="py-1.5 px-2 font-orbitron text-[11px] text-primary whitespace-nowrap">${r.boxId}</td>
-              <td class="py-1.5 px-2 font-semibold text-[12px] text-on-surface whitespace-nowrap">${r.name}</td>
-              <td class="py-1.5 px-2 text-[12px] ${mutedCls}">${r.address}</td>
-              <td class="py-1.5 px-2 text-[12px] text-on-surface whitespace-nowrap">${r.dep}</td>
-              <td class="py-1.5 px-2 text-[12px] ${mutedCls} whitespace-nowrap">${r.walk}</td>
-              <td class="py-1.5 px-2 font-orbitron text-[11px] text-secondary whitespace-nowrap">${r.backup}</td>
-              <td class="py-1.5 px-2 text-[12px] ${mutedCls} whitespace-nowrap">${r.updated}</td>
+            <tr data-box="${esc(r.boxId)}" class="cov-row cursor-pointer transition-colors ${sel ? 'bg-primary/20 border-l-2 border-primary' : 'hover:bg-white/5'}">
+              <td class="py-1.5 px-2 font-orbitron text-[11px] text-primary whitespace-nowrap">${esc(r.boxId)}</td>
+              <td class="py-1.5 px-2 font-semibold text-[12px] text-on-surface whitespace-nowrap">${esc(r.name)}</td>
+              <td class="py-1.5 px-2 text-[12px] ${mutedCls}">${esc(r.address)}</td>
+              <td class="py-1.5 px-2 text-[12px] text-on-surface whitespace-nowrap">${esc(r.dep)}</td>
+              <td class="py-1.5 px-2 text-[12px] ${mutedCls} whitespace-nowrap">${esc(r.walk)}</td>
+              <td class="py-1.5 px-2 font-orbitron text-[11px] text-secondary whitespace-nowrap">${esc(r.backup)}</td>
+              <td class="py-1.5 px-2 text-[12px] ${mutedCls} whitespace-nowrap">${esc(r.updated)}</td>
               <td class="py-1.5 px-2 whitespace-nowrap">${badge}</td>
             </tr>
           `;
@@ -649,7 +713,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             const boxId = row.dataset.box;
             const found = ROWS.find(x => x.boxId === boxId);
             selectDevice(boxId, true);
-            if (found) map.panTo([found.lat, found.lng], { animate: true });
+            if (found && found.lat != null) map.panTo([found.lat, found.lng], { animate: true });
           });
         });
       }
@@ -695,11 +759,34 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       document.getElementById('btnOpenRegister').addEventListener('click', () => { document.getElementById('registerDrawer').hidden = false; });
       document.getElementById('btnCloseDrawer').addEventListener('click', () => { document.getElementById('registerDrawer').hidden = true; });
       document.getElementById('btnCancelDrawer').addEventListener('click', () => { document.getElementById('registerDrawer').hidden = true; });
-      document.getElementById('btnSaveDrawer').addEventListener('click', () => { document.getElementById('registerDrawer').hidden = true; });
 
-      updateSelectedInfoPanel(ROWS.find(x => x.boxId === selectedBox));
-      renderTable();
-      renderMapMarkers(true);
+      const val = (id) => document.getElementById(id).value.trim();
+      document.getElementById('btnSaveDrawer').addEventListener('click', async () => {
+        const box_id = val('regBox');
+        if (!box_id) { alert('Enter the Box ID.'); return; }
+        if (!document.getElementById('regConsent').checked) { alert('Household consent must be recorded before registering.'); return; }
+        const body = { box_id, consent: true, dependency: val('regDep'), can_walk: val('regWalk') === 'Yes' };
+        const set = (k, v) => { if (v !== '' && v != null) body[k] = v; };
+        set('contact1_name', val('regName')); set('address', val('regAddress'));
+        set('contact1_phone', val('regC1')); set('contact2_phone', val('regC2'));
+        if (val('regLat') !== '') body.lat = Number(val('regLat'));
+        if (val('regLon') !== '') body.lon = Number(val('regLon'));
+        if (val('regBackup') !== '') body.backup_hours = parseFloat(val('regBackup'));
+        if (val('regDialysis')) body.next_dialysis_due = new Date(val('regDialysis')).toISOString();
+        const btn = document.getElementById('btnSaveDrawer');
+        btn.disabled = true;
+        try {
+          const saved = await api('/api/households', { method: 'POST', body });
+          document.getElementById('registerDrawer').hidden = true;
+          document.getElementById('registerForm').reset();
+          await refresh();
+          selectedBox = saved.box_id;
+          if (saved.temporary_password) alert(`Registered ${saved.box_id}.\n\nTemporary household login password (shown once):\n${saved.temporary_password}`);
+        } catch (e) { alert(e.message); } finally { btn.disabled = false; }
+      });
+      header.init();
+      refresh();
+      setInterval(refresh, 15000);
     })();
 
     document.addEventListener('pointermove', (e) => {

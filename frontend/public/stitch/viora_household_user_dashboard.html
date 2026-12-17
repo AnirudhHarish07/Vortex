@@ -217,7 +217,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span class="material-symbols-outlined text-[14px]" aria-hidden="true">help</span>
           <span>Help</span>
         </a>
-        <a href="/stitch/viora_login.html" class="glass-chip px-3 py-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#FF6B7A] hover:border-[#FF6B7A]/60 transition-colors">
+        <a id="btnLogout" href="/stitch/viora_login.html" class="glass-chip px-3 py-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#FF6B7A] hover:border-[#FF6B7A]/60 transition-colors">
           <span class="material-symbols-outlined text-[14px]" aria-hidden="true">logout</span>
           <span>Logout</span>
         </a>
@@ -251,7 +251,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="glass-chip px-3 py-2 flex items-center gap-2 text-[11px]">
             <span class="w-2 h-2 rounded-full bg-[#34D399]" aria-hidden="true"></span>
             <span class="text-on-surface-variant">Device:</span>
-            <span class="font-semibold text-[#34D399]">Online via Cellular</span>
+            <span id="deviceStatus" class="font-semibold text-[#34D399]">Checking…</span>
           </div>
           <a href="/stitch/viora_household_dashboard.html" class="glass-chip-active px-4 py-2 inline-flex items-center gap-2 text-[12px] font-orbitron font-bold tracking-wider text-white hover:brightness-110 transition-all">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit_square</span>
@@ -500,7 +500,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <h2 class="font-orbitron text-[14px] font-bold tracking-wider text-secondary">MY REQUESTS</h2>
             <span id="overviewReqCount" class="glass-chip px-2 py-0.5 font-orbitron text-[11px] font-bold text-primary">0</span>
           </div>
-          <button type="button" id="openCreateRequestBtn" class="glass-chip-active px-3 py-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-white hover:brightness-110 transition-all">
+          <button type="button" id="openCreateRequestBtn" hidden style="display:none" class="glass-chip-active px-3 py-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-white hover:brightness-110 transition-all">
             <span class="material-symbols-outlined text-[14px]" aria-hidden="true">add_circle</span>
             <span>Create Request</span>
           </button>
@@ -532,7 +532,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <p class="text-[11px] text-on-surface-variant max-w-[340px] leading-relaxed">
             No emergency or support requests have been submitted for this household yet.
           </p>
-          <button type="button" id="emptyCreateRequestBtn" class="mt-1 glass-chip px-3.5 py-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary hover:border-primary/60 transition-colors">
+          <button type="button" id="emptyCreateRequestBtn" hidden style="display:none" class="mt-1 glass-chip px-3.5 py-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary hover:border-primary/60 transition-colors">
             <span class="material-symbols-outlined text-[14px]" aria-hidden="true">add</span>
             <span>Create First Request</span>
           </button>
@@ -592,8 +592,46 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
   </div>
 
+  <script src="/stitch/live.js"></script>
   <script>
-    (function () {
+    (async function () {
+      /* ---- Live data: the family's own household record and alerts ---- */
+      const { api, esc, hm, session, logout, NEED, ROUTES } = window.VIORA;
+      const cap = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1).toLowerCase() : '');
+      const REQ_STATUS = { New: 'ACTIVE', Assigned: 'ACTIVE', Reached: 'ACTIVE', Closed: 'RESOLVED' };
+      const stamp = (iso) => {
+        const d = new Date(iso);
+        return Number.isNaN(d.getTime()) ? '--' : d.toLocaleDateString([], { day: '2-digit', month: 'short', year: 'numeric' }) + ' · ' + hm(iso);
+      };
+
+      async function loadLive(boxId) {
+        const out = { record: {}, requests: [], lastSeen: null };
+        const [h, feed] = await Promise.all([
+          api('/api/households/' + encodeURIComponent(boxId)).catch(e => (e.status === 404 ? null : Promise.reject(e))),
+          api('/api/alerts')
+        ]);
+        if (h) {
+          const map = {
+            dependencyType: h.dependency ? cap(h.dependency) : null, patientCanWalk: typeof h.can_walk === 'boolean' ? h.can_walk : null,
+            backupPowerHours: h.backup_hours, nextDialysisDue: h.next_dialysis_due ? new Date(h.next_dialysis_due).toLocaleString() : null,
+            completeAddress: h.address, floorNumber: h.floor, landmark: h.landmark, latitude: h.lat, longitude: h.lon,
+            contact1Name: h.contact1_name, contact1Phone: h.contact1_phone, contact2Name: h.contact2_name, contact2Phone: h.contact2_phone,
+            responderConsent: typeof h.consent === 'boolean' ? h.consent : null, verified: Boolean(h.verified)
+          };
+          for (const [k, v] of Object.entries(map)) if (v !== null && v !== undefined && v !== '') out.record[k] = v;
+        }
+        const mine = feed.filter(a => a.box_id === boxId).sort((a, b) => new Date(b.received_at) - new Date(a.received_at));
+        out.requests = mine.map(a => ({
+          id: 'REQ-' + a.id,
+          type: (NEED[a.event] || [a.event])[0] + ' request (' + (ROUTES[a.route] || a.route) + ')',
+          date: stamp(a.received_at),
+          status: a.event === 'CANCEL' || a.withdrawn ? 'CANCELLED' : (REQ_STATUS[a.status] || 'ACTIVE'),
+          update: a.priority_reason || 'No updates yet.'
+        }));
+        out.lastSeen = mine.length ? Date.parse(mine[0].received_at) : null;
+        return out;
+      }
+
       const STORAGE_KEY = 'viora_household_record_v1';
 
       function readSavedRecord() {
@@ -612,8 +650,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         return suffix ? String(val).trim() + suffix : String(val).trim();
       }
 
-      const record = readSavedRecord();
-      const boxId = (record && record.boxId) ? record.boxId : 'BOX-014';
+      const who = session() || {};
+      const boxId = who.box_id || '';
+      let live = { record: {}, requests: [], lastSeen: null };
+      let loadError = null;
+      try { live = await loadLive(boxId); } catch (e) { loadError = e; }
+      // The server record wins; fields the backend does not store (patient name, equipment, guardian) fall back to the edit form's saved draft.
+      const record = Object.assign({}, readSavedRecord() || {}, live.record, { boxId });
 
       // Header
       document.getElementById('headerBoxId').textContent = boxId;
@@ -686,14 +729,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         consentEl.className = record.responderConsent ? 'font-semibold text-[#34D399]' : 'font-semibold text-[#FF6B7A]';
       }
 
-      const requiredFilled = Boolean(
-        record &&
-        record.patientName &&
-        record.completeAddress &&
-        record.contact1Phone &&
-        record.guardianName &&
-        record.responderConsent
-      );
+      const requiredFilled = Boolean(record.completeAddress && record.contact1Phone && record.responderConsent && record.verified);
       const headerRegEl = document.getElementById('headerRegStatus');
       const completionEl = document.getElementById('valRecordCompletion');
       if (requiredFilled) {
@@ -702,9 +738,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         completionEl.textContent = 'Complete';
         completionEl.className = 'font-semibold text-[#34D399]';
       } else {
-        headerRegEl.textContent = record ? 'Incomplete' : 'Not Saved Yet';
+        headerRegEl.textContent = loadError ? 'Cannot load' : 'Incomplete';
         headerRegEl.className = 'font-semibold text-[#FFB833]';
-        completionEl.textContent = record ? 'Incomplete' : 'Not provided';
+        completionEl.textContent = loadError ? 'Cannot load' : 'Incomplete';
         completionEl.className = 'font-semibold text-[#FFB833]';
       }
 
@@ -714,7 +750,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         { id: 'REQ-388', type: 'Backup Battery Check & Calibration', date: '14 Dec 2026 · 14:40 UTC', status: 'SCHEDULED', update: 'Field technician scheduled to inspect VIORA Box battery health and verify mesh relay signal on Floor 3.' },
         { id: 'REQ-352', type: 'Emergency Contact & Address Verification', date: '02 Dec 2026 · 09:15 UTC', status: 'RESOLVED', update: 'Household GPS pin and primary/secondary responder contacts verified by Harbor Sector coordinator.' }
       ];
-      let requests = (record && Array.isArray(record.requests)) ? record.requests : DEFAULT_REQUESTS.slice();
+      let requests = live.requests;
       const reqTableWrapEl = document.getElementById('overviewRequestsTableWrapper');
       const reqTableBodyEl = document.getElementById('overviewRequestsTableBody');
       const reqEmptyEl = document.getElementById('overviewRequestsEmpty');
@@ -739,18 +775,31 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           tr.className = 'hover:bg-white/5 transition-colors';
           const status = req.status || 'ACTIVE';
           tr.innerHTML =
-            '<td class="py-3 px-3.5 font-orbitron font-semibold text-primary whitespace-nowrap">' + (req.id || 'REQ') + '</td>' +
-            '<td class="py-3 px-3.5 font-semibold text-on-surface">' + (req.type || 'Support Request') + '</td>' +
-            '<td class="py-3 px-3.5 text-on-surface-variant whitespace-nowrap">' + (req.date || 'Just now') + '</td>' +
+            '<td class="py-3 px-3.5 font-orbitron font-semibold text-primary whitespace-nowrap">' + esc(req.id || 'REQ') + '</td>' +
+            '<td class="py-3 px-3.5 font-semibold text-on-surface">' + esc(req.type || 'Support Request') + '</td>' +
+            '<td class="py-3 px-3.5 text-on-surface-variant whitespace-nowrap">' + esc(req.date || 'Just now') + '</td>' +
             '<td class="py-3 px-3.5 whitespace-nowrap">' +
-              '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ' + statusBadgeClasses(status) + '">' + status + '</span>' +
+              '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ' + statusBadgeClasses(status) + '">' + esc(status) + '</span>' +
             '</td>' +
-            '<td class="py-3 px-3.5 text-on-surface-variant leading-relaxed">' + (req.update || 'No updates yet.') + '</td>';
+            '<td class="py-3 px-3.5 text-on-surface-variant leading-relaxed">' + esc(req.update || 'No updates yet.') + '</td>';
           reqTableBodyEl.appendChild(tr);
         });
       }
       renderRequests();
 
+      function renderDevice() {
+        const el = document.getElementById('deviceStatus');
+        if (loadError) { el.textContent = 'Cannot reach server'; el.className = 'font-semibold text-[#FFB833]'; return; }
+        if (!live.lastSeen) { el.textContent = 'No signal yet'; el.className = 'font-semibold text-[#FFB833]'; return; }
+        const mins = Math.floor((Date.now() - live.lastSeen) / 60000);
+        el.textContent = 'Last signal ' + (mins < 1 ? 'just now' : mins < 60 ? mins + ' min ago' : Math.floor(mins / 60) + ' h ago');
+        el.className = 'font-semibold ' + (mins < 15 ? 'text-[#34D399]' : 'text-[#FFB833]');
+      }
+      renderRequests();
+      renderDevice();
+      setInterval(async () => {
+        try { live = await loadLive(boxId); requests = live.requests; loadError = null; renderRequests(); renderDevice(); } catch (e) { loadError = e; renderDevice(); }
+      }, 10000);
       const modal = document.getElementById('createRequestModal');
       const createForm = document.getElementById('createRequestForm');
       const createErr = document.getElementById('createReqError');
@@ -826,11 +875,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       if (hasCoords) {
         const displayTitle = patientNameRaw ? patientNameRaw + ' Household' : 'Registered Household';
         const marker = L.marker([mapLat, mapLng]).addTo(map);
-        marker.bindPopup('<strong>' + boxId + '</strong><br>' + displayTitle);
+        marker.bindPopup('<strong>' + esc(boxId) + '</strong><br>' + esc(displayTitle));
       } else {
         document.getElementById('mapNoLocationNotice').classList.remove('hidden');
       }
-    })();
+      document.getElementById('btnLogout').addEventListener('click', () => sessionStorage.removeItem('viora-session'));
+    })().catch(err => console.error(err));
   </script>
 
 

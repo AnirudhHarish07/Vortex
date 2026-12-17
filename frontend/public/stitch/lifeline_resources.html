@@ -240,9 +240,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="flex items-center gap-4">
         <span class="glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-status-online">
           <span class="material-symbols-outlined text-[15px]" aria-hidden="true">cell_tower</span>
-          <span>Online via Cellular</span>
+          <span>Connecting…</span>
         </span>
-        <span class="text-body-sm text-on-surface-variant">Last synced 2 min ago</span>
+        <span class="text-body-sm text-on-surface-variant">Syncing…</span>
         <span class="text-body-sm font-medium text-on-surface inline-flex items-center gap-2">
           <span class="w-7 h-7 rounded-full glass-chip inline-flex items-center justify-center text-[11px] font-semibold text-primary">HR</span>
           <span>Hari R. · Responder</span>
@@ -493,41 +493,78 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </footer>
   </div>
 
+  <script src="/stitch/live.js"></script>
   <script>
     (function () {
-      const RESOURCES = [
-        { id: 'GEN-03', type: 'Generator', icon: 'bolt', location: 'Harbor Depot · Bay 2', status: 'Available', qty: 2, assignedTo: '', targetBox: '', lat: 13.0465, lng: 80.2520 },
-        { id: 'OXY-11', type: 'Oxygen Cylinder', icon: 'air', location: 'En route · Harborview Rd', status: 'Assigned', qty: 1, assignedTo: 'Assigned to BOX-014 · Elena Vance', targetBox: 'BOX-014', lat: 13.0432, lng: 80.2448 },
-        { id: 'AMB-02', type: 'Ambulance', icon: 'ambulance', location: 'Sector 4 North Stand', status: 'Available', qty: 1, assignedTo: '', targetBox: '', lat: 13.0585, lng: 80.2210 },
-        { id: 'GEN-01', type: 'Generator', icon: 'bolt', location: 'Cedar Ln · Gate 1', status: 'Assigned', qty: 1, assignedTo: 'Assigned to BOX-007 · Marcus Thorne', targetBox: 'BOX-007', lat: 13.0355, lng: 80.2175 },
-        { id: 'RES-04', type: 'Rescue Team', icon: 'groups', location: 'Central Fire Station', status: 'Available', qty: 2, assignedTo: '', targetBox: '', lat: 13.0390, lng: 80.2315 },
-        { id: 'TRN-05', type: 'Transport', icon: 'airport_shuttle', location: 'Oakridge Hub', status: 'Available', qty: 2, assignedTo: '', targetBox: '', lat: 13.0185, lng: 80.2240 },
-        { id: 'OXY-08', type: 'Oxygen Cylinder', icon: 'air', location: 'Harbor Depot · Rack A', status: 'Available', qty: 3, assignedTo: '', targetBox: '', lat: 13.0480, lng: 80.2545 },
-        { id: 'AMB-04', type: 'Ambulance', icon: 'ambulance', location: 'Maintenance Bay 1', status: 'Unavailable', qty: 1, assignedTo: '', targetBox: '', lat: 13.0250, lng: 80.2050 },
-        { id: 'RES-02', type: 'Rescue Team', icon: 'groups', location: 'Bay St · Market Relay', status: 'Assigned', qty: 1, assignedTo: 'Assigned to BOX-021 · Sora Takahashi', targetBox: 'BOX-021', lat: 13.0505, lng: 80.2535 }
-      ];
+      /* ---- Live data (replaces the hard-coded mockup arrays) ---- */
+      const { api, esc, hm, header, openByBox, urgencyOf, NEED } = window.VIORA;
+      let RESOURCES = [];
+      let ASSIGNMENTS = [];
+      let HOUSEHOLDS = [];
+      let DEVICES = [];
+      const resIcon = (t) => /oxygen/i.test(t) ? 'air' : /generator|power/i.test(t) ? 'bolt' : /ambulance/i.test(t) ? 'ambulance'
+        : /rescue|team/i.test(t) ? 'groups' : /transport|van|bus/i.test(t) ? 'airport_shuttle' : 'inventory_2';
+      const PREFERRED = { OXYGEN: 'Oxygen', VENTILATOR: 'Generator', DIALYSIS: 'Generator', WHEELCHAIR: 'Transport', EVACUATE: 'Ambulance' };
+      const ACTION = { OXYGEN: 'Send oxygen', VENTILATOR: 'Dispatch generator', DIALYSIS: 'Arrange dialysis transport', WHEELCHAIR: 'Send transport', EVACUATE: 'Dispatch ambulance' };
+      const URG = { now: 'NOW', urgent: 'NOW', soon: 'SOON', countdown: 'COUNTDOWN' };
 
-      const ASSIGNMENTS = [
-        { res: 'OXY-11 · Oxygen Cylinder', alert: 'BOX-014 · Elena Vance', boxId: 'BOX-014', status: 'Assigned', time: '05:19' },
-        { res: 'GEN-01 · Generator', alert: 'BOX-007 · Marcus Thorne', boxId: 'BOX-007', status: 'Reached', time: '05:15' },
-        { res: 'RES-02 · Rescue Team', alert: 'BOX-021 · Sora Takahashi', boxId: 'BOX-021', status: 'Assigned', time: '05:12' },
-        { res: 'TRN-01 · Transport', alert: 'BOX-009 · Clara Chen', boxId: 'BOX-009', status: 'Closed', time: '04:48' }
-      ];
+      function build(feed, resources, households) {
+        RESOURCES = resources.map(r => ({
+          id: String(r.id), rid: r.id, type: r.type, icon: resIcon(r.type), location: r.location || '—',
+          status: r.available > 0 ? 'Available' : 'Unavailable', qty: r.available, assignedTo: '', targetBox: '', lat: null, lng: null
+        }));
+        ASSIGNMENTS = [];
+        for (const item of feed) {
+          for (const a of item.assignments || []) {
+            if (a.status === 'Released') continue;
+            ASSIGNMENTS.push({ res: a.resource || 'Resource', alert: item.box_id, boxId: item.box_id, status: a.status, time: hm(item.received_at) });
+          }
+        }
+        const assignedByAlert = new Map(feed.map(i => [i.id, (i.assignments || []).filter(a => a.status !== 'Released').length]));
+        HOUSEHOLDS = openByBox(feed).map(item => {
+          const h = item.household && item.household.consent !== false ? item.household : null;
+          const need = (NEED[item.event] || [item.event])[0];
+          const lvl = urgencyOf(item);
+          return {
+            id: item.box_id, alertId: item.id, name: (h && h.contact1_name) || 'Unregistered household',
+            location: h && h.address ? h.address + (h.landmark ? ' · ' + h.landmark : '') : 'Unregistered household',
+            dependency: ['Ventilator', 'Oxygen', 'Dialysis', 'Wheelchair'].includes(need) ? need : (h && h.dependency) || need,
+            available: assignedByAlert.get(item.id) || 0, required: 1, urgency: URG[lvl] || 'COUNTDOWN',
+            action: ACTION[item.event] || 'Review request', preferredType: PREFERRED[item.event] || 'Rescue',
+            lat: item.lat != null ? Number(item.lat) : null, lng: item.lon != null ? Number(item.lon) : null
+          };
+        });
+        DEVICES = households.filter(h => !h.verified && h.lat != null && h.lon != null)
+          .map(h => ({ id: h.box_id, name: 'Unverified household', location: h.address || 'No address', status: 'Incomplete', lat: Number(h.lat), lng: Number(h.lon) }));
+      }
 
-      const HOUSEHOLDS = [
-        { id: 'BOX-007', name: 'Marcus Thorne', location: '108 Cedar Ln · North Gate', dependency: 'Ventilator', available: 0, required: 2, urgency: 'NOW', action: 'Dispatch Generator + Rescue', preferredType: 'Generator', lat: 13.0338, lng: 80.2145 },
-        { id: 'BOX-014', name: 'Elena Vance', location: '412 Harborview Rd · Old Pier', dependency: 'Oxygen', available: 0, required: 2, urgency: 'NOW', action: 'Dispatch Oxygen + Ambulance', preferredType: 'Oxygen Cylinder', lat: 13.0412, lng: 80.2410 },
-        { id: 'BOX-021', name: 'Sora Takahashi', location: '88 Bay St · Market Relay', dependency: 'Dialysis', available: 1, required: 3, urgency: 'SOON', action: 'Assign Backup Generator', preferredType: 'Generator', lat: 13.0525, lng: 80.2560 },
-        { id: 'BOX-019', name: 'Amina Patel', location: '19 Dockside Ave · Unit 2', dependency: 'Oxygen', available: 1, required: 2, urgency: 'NOW', action: 'Send Spare Oxygen', preferredType: 'Oxygen Cylinder', lat: 13.0148, lng: 80.1985 },
-        { id: 'BOX-003', name: 'David Kowalski', location: '74 Oakridge Blvd · Apt 4', dependency: 'Wheelchair', available: 1, required: 2, urgency: 'COUNTDOWN', action: 'Schedule Transport Van', preferredType: 'Transport', lat: 13.0210, lng: 80.2280 },
-        { id: 'BOX-009', name: 'Clara Chen', location: '215 Maple Ct · East Wing', dependency: 'Dialysis', available: 2, required: 2, urgency: 'COUNTDOWN', action: 'Maintain Reserve Monitoring', preferredType: 'Rescue Team', lat: 13.0275, lng: 80.2495 }
-      ];
+      function renderStats() {
+        const free = RESOURCES.reduce((n, r) => n + (Number(r.qty) || 0), 0);
+        document.getElementById('statTotal').textContent = String(free + ASSIGNMENTS.filter(a => a.status === 'Assigned').length);
+        document.getElementById('statAvailable').textContent = String(free);
+        document.getElementById('statAssigned').textContent = String(ASSIGNMENTS.filter(a => a.status === 'Assigned').length);
+        const unavailable = document.querySelector('footer')?.querySelectorAll('.font-orbitron')[3];
+        if (unavailable && unavailable.id === '') unavailable.textContent = String(RESOURCES.filter(r => r.status === 'Unavailable').length);
+        const badge = document.querySelector('#tileResourceFleet .glass-chip');
+        if (badge) badge.textContent = RESOURCES.length + (RESOURCES.length === 1 ? ' TYPE' : ' TYPES');
+      }
 
-      const DEVICES = [
-        { id: 'BOX-024', name: 'Meera Nair', location: '77 Coastal Hwy · Jetty Gate', status: 'Offline', lat: 13.0618, lng: 80.2685 },
-        { id: 'BOX-029', name: 'Arthur Pendelton', location: '19 Lighthouse Way · North Cove', status: 'Incomplete', lat: 13.0680, lng: 80.2320 },
-        { id: 'BOX-031', name: 'Priya Menon', location: '604 Creek Rd · Salt Marsh', status: 'Warning', lat: 13.0315, lng: 80.2610 }
-      ];
+      async function refresh() {
+        try {
+          const [feed, resources, households] = await Promise.all([api('/api/alerts'), api('/api/resources'), api('/api/households')]);
+          build(feed, resources, households);
+          if (!HOUSEHOLDS.some(h => h.id === selectedBoxId)) selectedBoxId = HOUSEHOLDS.length ? HOUSEHOLDS[0].id : null;
+          header.ok();
+          renderStats();
+          renderPriorityQueue();
+          renderAllocationDetails();
+          renderResources();
+          renderAssignments();
+          renderMap(firstLoad);
+          firstLoad = false;
+        } catch (e) { header.fail(e.message); }
+      }
+      let firstLoad = true;
 
       const DEP_WEIGHT = { 'Ventilator': 45, 'Oxygen': 35, 'Dialysis': 25, 'Wheelchair': 15 };
       const URG_WEIGHT = { 'NOW': 60, 'SOON': 30, 'COUNTDOWN': 10 };
@@ -540,9 +577,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       let filter = 'all';
       let pqFilter = 'all';
       let mapFilter = 'all';
-      let selectedBoxId = 'BOX-007';
-      let availableCount = 9;
-      let assignedCount = 4;
+      let selectedBoxId = null;
 
       // Initialize Leaflet Map (matching Coverage.html)
       const map = L.map('resLeafletMap', {
@@ -584,7 +619,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         const bounds = [];
 
         if (mapFilter === 'all' || mapFilter === 'households') {
-          HOUSEHOLDS.forEach(h => {
+          HOUSEHOLDS.filter(h => h.lat != null).forEach(h => {
             const tier = getPriorityTier(h);
             const shortage = Math.max(0, h.required - h.available);
             const color = tier === 'Critical' ? '#FF4D5E' : tier === 'High' ? '#FFB020' : tier === 'Medium' ? '#2EC4D6' : '#34D399';
@@ -596,11 +631,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             marker.bindPopup(`
               <div style="min-width:190px;font-size:12px;line-height:1.45;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
-                  <strong style="font-family:Orbitron,sans-serif;color:#2DB8FF;">${h.id}</strong>
+                  <strong style="font-family:Orbitron,sans-serif;color:#2DB8FF;">${esc(h.id)}</strong>
                   <span style="font-size:10px;font-weight:700;color:${color};">${tier} · ${h.urgency}</span>
                 </div>
-                <div style="font-weight:600;color:#FFFFFF;">${h.name}</div>
-                <div style="font-size:11px;color:#2EC4D6;">Dependency: <strong style="color:#FFFFFF;">${h.dependency}</strong></div>
+                <div style="font-weight:600;color:#FFFFFF;">${esc(h.name)}</div>
+                <div style="font-size:11px;color:#2EC4D6;">Dependency: <strong style="color:#FFFFFF;">${esc(h.dependency)}</strong></div>
                 <div style="font-size:11px;color:rgba(255,255,255,0.8);margin-top:2px;">
                   Resources: <strong>${h.available}/${h.required}</strong>
                   <span style="color:${shortage > 0 ? '#FF4D5E' : '#34D399'};font-weight:700;"> (${shortage > 0 ? 'Shortage: ' + shortage : 'Sufficient'})</span>
@@ -619,7 +654,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         }
 
         if (mapFilter === 'all' || mapFilter === 'resources') {
-          RESOURCES.forEach(r => {
+          RESOURCES.filter(r => r.lat != null).forEach(r => {
             const color = r.status === 'Available' ? '#34D399' : r.status === 'Assigned' ? '#2DB8FF' : '#94A3B8';
             const marker = L.marker([r.lat, r.lng], {
               icon: createMarkerIcon(r.icon, color, 'rgba(8,26,40,0.92)', false)
@@ -628,12 +663,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             marker.bindPopup(`
               <div style="min-width:180px;font-size:12px;line-height:1.45;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
-                  <strong style="font-family:Orbitron,sans-serif;color:#2DB8FF;">${r.id}</strong>
+                  <strong style="font-family:Orbitron,sans-serif;color:#2DB8FF;">${esc(r.id)}</strong>
                   <span style="font-size:10px;font-weight:700;color:${color};">${r.status}</span>
                 </div>
-                <div style="font-weight:600;color:#FFFFFF;">${r.type} (Qty: ${r.qty})</div>
-                <div style="font-size:11px;color:rgba(255,255,255,0.75);">${r.location}</div>
-                ${r.assignedTo ? `<div style="font-size:10px;color:#2EC4D6;margin-top:3px;">${r.assignedTo}</div>` : ''}
+                <div style="font-weight:600;color:#FFFFFF;">${esc(r.type)} (Qty: ${r.qty})</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.75);">${esc(r.location)}</div>
+                ${r.assignedTo ? `<div style="font-size:10px;color:#2EC4D6;margin-top:3px;">${esc(r.assignedTo)}</div>` : ''}
               </div>
             `);
 
@@ -641,7 +676,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               if (r.targetBox) {
                 selectHousehold(r.targetBox, false);
               }
-              document.getElementById('resMapSelected').textContent = `${r.id} · ${r.type}`;
+              document.getElementById('resMapSelected').textContent = `${esc(r.id)} · ${esc(r.type)}`;
               document.getElementById('resMapCoords').textContent = `${r.lat.toFixed(4)}, ${r.lng.toFixed(4)}`;
             });
 
@@ -660,11 +695,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             marker.bindPopup(`
               <div style="min-width:175px;font-size:12px;line-height:1.45;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
-                  <strong style="font-family:Orbitron,sans-serif;color:#2DB8FF;">${d.id}</strong>
+                  <strong style="font-family:Orbitron,sans-serif;color:#2DB8FF;">${esc(d.id)}</strong>
                   <span style="font-size:10px;font-weight:700;color:${color};">${d.status}</span>
                 </div>
-                <div style="font-weight:600;color:#FFFFFF;">${d.name}</div>
-                <div style="font-size:11px;color:rgba(255,255,255,0.75);">${d.location}</div>
+                <div style="font-weight:600;color:#FFFFFF;">${esc(d.name)}</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.75);">${esc(d.location)}</div>
               </div>
             `);
 
@@ -682,13 +717,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         selectedBoxId = boxId;
         const h = HOUSEHOLDS.find(x => x.id === selectedBoxId);
         if (h) {
-          document.getElementById('resMapSelected').textContent = `${h.id} · ${h.name}`;
-          document.getElementById('resMapCoords').textContent = `${h.lat.toFixed(4)}, ${h.lng.toFixed(4)}`;
+          document.getElementById('resMapSelected').textContent = `${esc(h.id)} · ${esc(h.name)}`;
+          document.getElementById('resMapCoords').textContent = h.lat != null ? `${h.lat.toFixed(4)}, ${h.lng.toFixed(4)}` : 'No GPS fix';
         }
         renderPriorityQueue();
         renderAllocationDetails();
         renderMap(false);
-        if (h && householdMarkers[h.id]) {
+        if (h && h.lat != null && householdMarkers[h.id]) {
           map.panTo([h.lat, h.lng], { animate: true });
           if (openPopup) householdMarkers[h.id].openPopup();
         }
@@ -742,16 +777,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           const urg = URG_META[h.urgency];
           const isSel = h.id === selectedBoxId;
           return `
-            <button type="button" data-pq-box="${h.id}"
+            <button type="button" data-pq-box="${esc(h.id)}"
               class="pq-row w-full text-left ${isSel ? 'glass-chip-active' : 'glass-chip hover:border-primary/50'} px-2 py-1 grid grid-cols-[24px_52px_54px_1.2fr_0.85fr_58px_64px_1.15fr] items-center gap-1">
               <span class="font-orbitron text-[11px] font-bold ${rank === 1 ? 'text-urgency-now' : 'text-primary'}">#${rank}</span>
               <span>${tierBadgeHtml(tier)}</span>
-              <span class="font-orbitron text-[10px] font-bold text-on-surface">${h.id}</span>
+              <span class="font-orbitron text-[10px] font-bold text-on-surface">${esc(h.id)}</span>
               <div class="min-w-0">
-                <div class="text-[11px] font-semibold text-on-surface truncate">${h.name}</div>
-                <div class="text-[9px] text-on-surface-variant truncate">${h.location}</div>
+                <div class="text-[11px] font-semibold text-on-surface truncate">${esc(h.name)}</div>
+                <div class="text-[9px] text-on-surface-variant truncate">${esc(h.location)}</div>
               </div>
-              <span class="text-[10px] text-on-surface truncate">${h.dependency}</span>
+              <span class="text-[10px] text-on-surface truncate">${esc(h.dependency)}</span>
               <div class="text-[10px] font-medium tabular-nums">
                 <span class="text-primary font-bold">${h.available}</span><span class="text-on-surface-variant">/${h.required}</span>
                 <span class="${shortage > 0 ? 'text-urgency-now' : 'text-status-online'}">(${shortage > 0 ? '-' + shortage : 'OK'})</span>
@@ -760,7 +795,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-[11px]" aria-hidden="true">${urg.icon}</span>
                 <span>${h.urgency}</span>
               </span>
-              <span class="text-[10px] text-secondary truncate">${h.action}</span>
+              <span class="text-[10px] text-secondary truncate">${esc(h.action)}</span>
             </button>
           `;
         }).join('');
@@ -774,6 +809,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       function renderAllocationDetails() {
         const h = HOUSEHOLDS.find(x => x.id === selectedBoxId) || HOUSEHOLDS[0];
+        if (!h) {
+          for (const id of ['allocBoxId', 'allocName', 'allocLocation', 'allocDep', 'allocAvail', 'allocReq', 'allocShort', 'allocAction']) document.getElementById(id).textContent = '';
+          document.getElementById('allocPriorityBadge').textContent = '';
+          document.getElementById('allocUrgencyBadge').innerHTML = '';
+          return;
+        }
         selectedBoxId = h.id;
         const tier = getPriorityTier(h);
         const shortage = Math.max(0, h.required - h.available);
@@ -820,17 +861,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     <span class="material-symbols-outlined text-[16px]" aria-hidden="true">${r.icon}</span>
                   </span>
                   <div class="flex flex-col">
-                    <span class="font-orbitron text-label-md font-bold text-on-surface">${r.id}</span>
-                    <span class="text-[10px] text-on-surface-variant">${r.type}</span>
+                    <span class="font-orbitron text-label-md font-bold text-on-surface">${esc(r.id)}</span>
+                    <span class="text-[10px] text-on-surface-variant">${esc(r.type)}</span>
                   </div>
                 </div>
                 ${pill}
               </div>
               <div class="flex items-center gap-1.5 text-[10px] text-on-surface-variant truncate">
                 <span class="material-symbols-outlined text-[13px] text-secondary shrink-0" aria-hidden="true">location_on</span>
-                <span class="truncate">${r.location}</span>
+                <span class="truncate">${esc(r.location)}</span>
               </div>
-              ${r.assignedTo ? `<div class="glass-chip-active px-2 py-1 text-[10px] font-medium text-on-surface truncate">${r.assignedTo}</div>` : `<div class="text-[10px] text-on-surface-variant pt-0.5">Ready for immediate dispatch</div>`}
+              ${r.assignedTo ? `<div class="glass-chip-active px-2 py-1 text-[10px] font-medium text-on-surface truncate">${esc(r.assignedTo)}</div>` : `<div class="text-[10px] text-on-surface-variant pt-0.5">Ready for immediate dispatch</div>`}
             </article>
           `;
         }).join('');
@@ -842,12 +883,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         el.innerHTML = ASSIGNMENTS.map(a => {
           const stColor = a.status === 'Assigned' ? 'text-primary' : a.status === 'Reached' ? 'text-secondary' : 'text-status-online';
           return `
-            <div data-assign-box="${a.boxId}" class="assign-card glass-chip p-2 flex flex-col gap-1 cursor-pointer hover:border-primary/50">
+            <div data-assign-box="${esc(a.boxId)}" class="assign-card glass-chip p-2 flex flex-col gap-1 cursor-pointer hover:border-primary/50">
               <div class="flex items-center justify-between">
-                <span class="font-orbitron text-[11px] font-bold text-on-surface truncate">${a.res}</span>
-                <span class="text-[10px] text-on-surface-variant shrink-0">${a.time}</span>
+                <span class="font-orbitron text-[11px] font-bold text-on-surface truncate">${esc(a.res)}</span>
+                <span class="text-[10px] text-on-surface-variant shrink-0">${esc(a.time)}</span>
               </div>
-              <span class="text-[11px] text-secondary truncate">${a.alert}</span>
+              <span class="text-[11px] text-secondary truncate">${esc(a.alert)}</span>
               <div class="flex items-center justify-between pt-0.5">
                 <span class="text-[10px] font-semibold ${stColor}">${a.status}</span>
                 <button type="button" class="glass-chip px-2 py-0.5 text-[10px] font-medium text-primary hover:bg-white/15">Reassign</button>
@@ -865,31 +906,37 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       }
 
-      document.getElementById('btnAllocateResource').addEventListener('click', () => {
+      /* ---- Live actions ---- */
+      document.getElementById('btnAllocateResource').addEventListener('click', async () => {
         const h = HOUSEHOLDS.find(x => x.id === selectedBoxId);
         if (!h) return;
-        h.available += 1;
-
-        const match = RESOURCES.find(r => r.status === 'Available' && r.type === h.preferredType)
-          || RESOURCES.find(r => r.status === 'Available');
-        if (match) {
-          match.status = 'Assigned';
-          match.targetBox = h.id;
-          match.assignedTo = `Assigned to ${h.id} · ${h.name}`;
-          ASSIGNMENTS.unshift({ res: `${match.id} · ${match.type}`, alert: `${h.id} · ${h.name}`, boxId: h.id, status: 'Assigned', time: '05:26' });
-          availableCount = Math.max(0, availableCount - 1);
-          assignedCount += 1;
-          document.getElementById('statAvailable').textContent = String(availableCount);
-          document.getElementById('statAssigned').textContent = String(assignedCount);
-        }
-
-        renderPriorityQueue();
-        renderAllocationDetails();
-        renderResources();
-        renderAssignments();
-        renderMap(false);
+        const free = RESOURCES.filter(r => r.qty > 0);
+        const match = free.find(r => r.type.toLowerCase().includes(h.preferredType.toLowerCase())) || free[0];
+        if (!match) { alert('No resources are available. Add one with "+ Add resource" first.'); return; }
+        const btn = document.getElementById('btnAllocateResource');
+        btn.disabled = true;
+        try {
+          await api('/api/assignments', { method: 'POST', body: { alert_id: h.alertId, resource_id: match.rid } });
+          await refresh();
+        } catch (e) { alert(e.message); } finally { btn.disabled = false; }
       });
 
+      const fleetHead = document.querySelector('#tileResourceFleet h2')?.parentElement;
+      if (fleetHead) {
+        fleetHead.insertAdjacentHTML('beforeend', '<button type="button" id="btnAddResource" class="glass-chip px-2 py-0.5 text-[10px] font-semibold text-primary hover:bg-white/15">+ Add resource</button>');
+        document.getElementById('btnAddResource').addEventListener('click', async () => {
+          const type = (prompt('Resource type (e.g. Generator, Oxygen Cylinder, Ambulance):') || '').trim();
+          if (!type) return;
+          const location = (prompt('Where is it kept? (optional)') || '').trim();
+          const available = Number(prompt('How many units are available?', '1'));
+          if (!Number.isInteger(available) || available < 0) { alert('Enter a whole number of units.'); return; }
+          try { await api('/api/resources', { method: 'POST', body: { type, location, available } }); await refresh(); } catch (e) { alert(e.message); }
+        });
+      }
+
+      header.init();
+      refresh();
+      setInterval(refresh, 5000);
       document.querySelectorAll('.pq-filter').forEach(btn => {
         btn.addEventListener('click', () => {
           pqFilter = btn.dataset.pqFilter;
@@ -984,11 +1031,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       });
 
-      renderPriorityQueue();
-      renderAllocationDetails();
-      renderResources();
-      renderAssignments();
-      renderMap(true);
     })();
 
     document.addEventListener('pointermove', (e) => {

@@ -209,11 +209,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
       <div class="flex-1"></div>
       <div class="flex items-center gap-4">
-        <button id="topConnChip" type="button" class="glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-status-online" title="Toggle Cellular Connection">
+        <button id="topConnChip" type="button" class="glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-status-online" title="Backend connection">
           <span id="topConnIcon" class="material-symbols-outlined text-[15px]" aria-hidden="true">cell_tower</span>
-          <span id="topConnText">Online via Cellular</span>
+          <span id="topConnText">Online</span>
         </button>
-        <span id="topLastSynced" class="text-body-sm text-on-surface-variant">Last synced 2 min ago</span>
+        <span id="topLastSynced" class="text-body-sm text-on-surface-variant">Syncing…</span>
         <span class="text-body-sm font-medium text-on-surface inline-flex items-center gap-2">
           <span class="w-7 h-7 rounded-full glass-chip inline-flex items-center justify-center text-[11px] font-semibold text-primary">HR</span>
           <span>Hari R. · Responder</span>
@@ -258,9 +258,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span id="badgeOfflineCount" class="glass-chip px-2.5 py-1 font-orbitron text-label-md font-bold text-urgency-now">2 OFFLINE</span>
           <button id="btnCellularToggle" type="button" class="glass-chip px-2.5 py-1 inline-flex items-center gap-1.5 text-label-md font-semibold text-status-online">
             <span id="cellBtnIcon" class="material-symbols-outlined text-[14px]" aria-hidden="true">signal_cellular_alt</span>
-            <span id="cellBtnText">Cellular: ONLINE</span>
+            <span id="cellBtnText">Backend: ONLINE</span>
           </button>
-          <button id="btnUplinkToggle" type="button" class="glass-chip px-2.5 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-secondary">
+          <button id="btnUplinkToggle" type="button" class="hidden glass-chip px-2.5 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-secondary">
             <span class="material-symbols-outlined text-[14px]" aria-hidden="true">router</span>
             <span id="uplinkBtnText">GW Backhaul: READY</span>
           </button>
@@ -307,9 +307,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <h2 class="font-orbitron text-title-sm font-bold tracking-wider text-secondary">MESH TOPOLOGY</h2>
-              <span id="topoModeBadge" class="glass-chip px-2 py-0.5 text-[10px] font-bold text-secondary">1-HOP RELAY ACTIVE</span>
+              <span id="topoModeBadge" class="glass-chip px-2 py-0.5 text-[10px] font-bold text-secondary">DIRECT LINKS</span>
             </div>
-            <button id="btnTriggerAlert" type="button" class="glass-chip px-2.5 py-1 inline-flex items-center gap-1 text-[11px] font-semibold text-urgency-urgent hover:border-urgency-urgent">
+            <button id="btnTriggerAlert" type="button" class="hidden glass-chip px-2.5 py-1 inline-flex items-center gap-1 text-[11px] font-semibold text-urgency-urgent hover:border-urgency-urgent">
               <span class="material-symbols-outlined text-[13px]" aria-hidden="true">emergency_share</span>
               <span>Send Alert</span>
             </button>
@@ -381,6 +381,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </footer>
   </div>
 
+  <script src="/stitch/live.js"></script>
   <script>
     (function () {
       const COLORS = {
@@ -391,123 +392,83 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         pending: '#C09BFF'      // Purple: Alert awaiting delivery
       };
 
-      // Deterministic node positions in viewBox 0 0 540 315
-      const NODES_META = {
-        GW:        { x: 270, y: 40,  label: 'CLOUD GW / ADMIN' },
-        'BOX-014': { x: 115, y: 125, name: 'Elena Vance' },
-        'BOX-007': { x: 215, y: 135, name: 'Marcus Thorne' },
-        'BOX-021': { x: 345, y: 125, name: 'Sora Takahashi' },
-        'BOX-024': { x: 445, y: 130, name: 'Meera Nair' },
-        'BOX-003': { x: 135, y: 235, name: 'David Kowalski' },
-        'BOX-019': { x: 345, y: 245, name: 'Unregistered' },
-        'BOX-028': { x: 55,  y: 255, name: 'Arthur Pendelton' },
-        'BOX-031': { x: 455, y: 250, name: 'Priya Menon' }
-      };
+      /* ---- Live data: devices are built from households + each box's last packet ---- */
+      const { api, esc, hm, header, openByBox } = window.VIORA;
+      const WEAK_MS = 15 * 60_000;    // no packet for 15 min  -> weak
+      const STALE_MS = 60 * 60_000;   // no packet for 60 min  -> disconnected
+      let BASE_DEVICES = [];
+      let OPEN_ALERTS = 0;
+      const NODES_META = { GW: { x: 270, y: 40, label: 'CLOUD GW / ADMIN' } };
 
-      const BASE_DEVICES = [
-        { id: 'BOX-014', cellCapable: true,  meshRelayCapable: true,  meshParentOnline: null,      meshParentOffline: 'BOX-021', checkin: '2 min ago',  mains: 'OFF · 25m', boxBatt: 70, signalCell: '-72 dBm', signalMesh: '-76 dBm', weak: false, disconnected: false },
-        { id: 'BOX-007', cellCapable: true,  meshRelayCapable: false, meshParentOnline: null,      meshParentOffline: 'BOX-014', checkin: '1 min ago',  mains: 'OFF · 42m', boxBatt: 54, signalCell: '-68 dBm', signalMesh: '-79 dBm', weak: false, disconnected: false },
-        { id: 'BOX-021', cellCapable: true,  meshRelayCapable: true,  meshParentOnline: null,      meshParentOffline: null,      checkin: '3 min ago',  mains: 'OFF · 18m', boxBatt: 82, signalCell: '-81 dBm', signalMesh: '-70 dBm', weak: false, disconnected: false, isGatewayCapable: true },
-        { id: 'BOX-024', cellCapable: true,  meshRelayCapable: true,  meshParentOnline: null,      meshParentOffline: 'BOX-021', checkin: '3 min ago',  mains: 'ON',        boxBatt: 96, signalCell: '-65 dBm', signalMesh: '-73 dBm', weak: false, disconnected: false },
-        { id: 'BOX-003', cellCapable: true,  meshRelayCapable: false, meshParentOnline: null,      meshParentOffline: 'BOX-014', checkin: '4 min ago',  mains: 'OFF · 12m', boxBatt: 90, signalCell: '-74 dBm', signalMesh: '-86 dBm', weak: false, disconnected: false },
-        { id: 'BOX-019', cellCapable: false, meshRelayCapable: false, meshParentOnline: 'BOX-021', meshParentOffline: 'BOX-021', checkin: '12 min ago', mains: 'OFF · 31m', boxBatt: 38, signalCell: 'No Cell', signalMesh: '-92 dBm', weak: true,  disconnected: false },
-        { id: 'BOX-028', cellCapable: false, meshRelayCapable: false, meshParentOnline: null,      meshParentOffline: null,      checkin: '22 min ago', mains: 'OFF · 55m', boxBatt: 18, signalCell: 'No signal', signalMesh: 'No signal', weak: false, disconnected: true },
-        { id: 'BOX-031', cellCapable: false, meshRelayCapable: false, meshParentOnline: null,      meshParentOffline: null,      checkin: '16 min ago', mains: 'ON',        boxBatt: 64, signalCell: 'No signal', signalMesh: 'No signal', weak: false, disconnected: true }
-      ];
+      function relTime(ms) {
+        if (!ms) return 'No data yet';
+        const s = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+        if (s < 60) return s + ' sec ago';
+        if (s < 3600) return Math.floor(s / 60) + ' min ago';
+        if (s < 172800) return Math.floor(s / 3600) + ' h ago';
+        return Math.floor(s / 86400) + ' days ago';
+      }
+
+      function build(feed, households) {
+        const latest = new Map();
+        for (const a of feed) {
+          const t = Date.parse(a.received_at) || 0;
+          const cur = latest.get(a.box_id);
+          if (!cur || t > cur.t) latest.set(a.box_id, { a, t });
+        }
+        const ids = new Set([...households.map(h => h.box_id), ...latest.keys()]);
+        BASE_DEVICES = [...ids].map(id => {
+          const l = latest.get(id);
+          const a = l && l.a;
+          const mainsOff = a && (a.mains === false || a.mains === 0);
+          return {
+            id, t: l ? l.t : 0, route: a ? a.route : null,
+            mains: !a ? '--' : mainsOff ? `OFF · ${Math.floor((a.outage_s || 0) / 60)}m` : 'ON',
+            boxBatt: a && a.box_batt != null ? Number(a.box_batt) : 0
+          };
+        }).sort((x, y) => y.t - x.t || x.id.localeCompare(y.id));
+        OPEN_ALERTS = openByBox(feed).length;
+
+        // Lay the first 18 nodes out in rows under the gateway.
+        const shown = BASE_DEVICES.slice(0, 18);
+        const cols = Math.min(6, Math.max(1, shown.length));
+        Object.keys(NODES_META).forEach(k => { if (k !== 'GW') delete NODES_META[k]; });
+        shown.forEach((d, i) => {
+          NODES_META[d.id] = { x: Math.round(540 * ((i % cols) + 1) / (cols + 1)), y: 120 + Math.floor(i / cols) * 70 };
+        });
+      }
+
+      function computeState() {
+        const byId = {};
+        const now = Date.now();
+        BASE_DEVICES.forEach(d => {
+          const age = d.t ? now - d.t : Infinity;
+          const disconnected = age > STALE_MS;
+          const weak = !disconnected && age > WEAK_MS;
+          const lora = d.route === 'lora';
+          byId[d.id] = {
+            ...d, relayClients: 0, disconnected, weak,
+            checkin: relTime(d.t),
+            mode: lora ? 'Mesh' : 'Wi-Fi',
+            parent: disconnected ? null : 'GW',
+            connectedThrough: disconnected ? 'None' : lora ? 'LoRa receiver' : 'Direct (Wi-Fi)',
+            meshStatus: disconnected ? 'Disconnected' : weak ? 'Weak' : 'Connected',
+            signal: '--',
+            stateKey: disconnected ? 'disconnected' : weak ? 'weak' : 'connected',
+            hasBackhaul: !disconnected,
+            path: disconnected ? [d.id] : [d.id, 'GW'],
+            reachesGw: !disconnected
+          };
+        });
+        return byId;
+      }
 
       let cellularOnline = true;
       let gatewayBackhaulReady = true;
       let filter = 'all';
-      let selectedId = 'BOX-019';
-      let alertOriginId = 'BOX-019';
+      let selectedId = null;
+      let alertOriginId = null;
       let alertStage = 'Delivered'; // Sending | Relayed | Delivered | Pending
-
-      function computeState() {
-        // Determine effective mode, parent, and path for every device
-        const byId = {};
-        BASE_DEVICES.forEach(d => {
-          byId[d.id] = { ...d, relayClients: 0 };
-        });
-
-        Object.values(byId).forEach(d => {
-          if (d.disconnected) {
-            d.mode = cellularOnline && d.cellCapable ? 'Cellular' : 'Mesh';
-            d.parent = null;
-            d.connectedThrough = 'None';
-            d.meshStatus = 'Disconnected';
-            d.signal = 'No signal';
-            d.stateKey = 'disconnected';
-            d.hasBackhaul = false;
-            return;
-          }
-
-          if (cellularOnline && d.cellCapable) {
-            d.mode = 'Cellular';
-            d.parent = 'GW';
-            d.connectedThrough = 'Direct';
-            d.meshStatus = d.weak ? 'Weak' : 'Connected';
-            d.signal = d.signalCell;
-            d.stateKey = d.weak ? 'weak' : 'connected';
-            d.hasBackhaul = gatewayBackhaulReady;
-          } else {
-            // Cellular is offline (or device is mesh-only)
-            d.mode = 'Mesh';
-            const p = cellularOnline ? d.meshParentOnline : d.meshParentOffline;
-            if (p === null) {
-              // Direct mesh-gateway backhaul device (BOX-021)
-              d.parent = gatewayBackhaulReady ? 'GW' : null;
-              d.connectedThrough = gatewayBackhaulReady ? 'Direct (LoRa GW)' : 'No Uplink';
-              d.meshStatus = gatewayBackhaulReady ? 'Connected' : 'Weak';
-              d.signal = d.signalMesh;
-              d.stateKey = gatewayBackhaulReady ? 'connected' : 'weak';
-              d.hasBackhaul = gatewayBackhaulReady;
-            } else {
-              d.parent = p;
-              d.connectedThrough = `via ${p}`;
-              d.meshStatus = d.weak ? 'Weak' : 'Connected';
-              d.signal = d.signalMesh;
-              d.stateKey = d.weak ? 'weak' : 'connected';
-            }
-          }
-        });
-
-        // Count relay clients & resolve full hop paths
-        Object.values(byId).forEach(d => {
-          if (d.parent && d.parent !== 'GW' && byId[d.parent]) {
-            byId[d.parent].relayClients += 1;
-          }
-        });
-
-        Object.values(byId).forEach(d => {
-          const path = [d.id];
-          let curr = d;
-          let guard = 0;
-          let reachesGw = false;
-          while (curr && guard < 6) {
-            guard++;
-            if (curr.parent === 'GW') {
-              path.push('GW');
-              reachesGw = gatewayBackhaulReady;
-              break;
-            } else if (curr.parent && byId[curr.parent]) {
-              path.push(curr.parent);
-              curr = byId[curr.parent];
-            } else {
-              break;
-            }
-          }
-          d.path = path;
-          d.reachesGw = reachesGw && !d.disconnected;
-          if (!d.disconnected && d.relayClients > 0) {
-            d.stateKey = 'relay';
-          }
-          if (!d.disconnected && !d.reachesGw && !gatewayBackhaulReady) {
-            d.meshStatus = d.relayClients > 0 ? 'Connected' : (d.weak ? 'Weak' : 'Connected');
-          }
-        });
-
-        return byId;
-      }
 
       function battBar(pct) {
         const color = pct <= 25 ? 'bg-urgency-now' : pct <= 50 ? 'bg-urgency-soon' : 'bg-status-online';
@@ -536,20 +497,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         if (cellularOnline) {
           topChip.className = 'glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-status-online';
           topIcon.textContent = 'cell_tower';
-          topText.textContent = 'Online via Cellular';
+          topText.textContent = 'Online';
           cellBtn.className = 'glass-chip px-2.5 py-1 inline-flex items-center gap-1.5 text-label-md font-semibold text-status-online';
           cellIcon.textContent = 'signal_cellular_alt';
-          cellText.textContent = 'Cellular: ONLINE';
-          topoBadge.textContent = gatewayBackhaulReady ? '1-HOP RELAY ACTIVE' : 'BACKHAUL OFFLINE';
+          cellText.textContent = 'Backend: ONLINE';
+          topoBadge.textContent = gatewayBackhaulReady ? 'DIRECT LINKS' : 'BACKHAUL OFFLINE';
           topoBadge.className = 'glass-chip px-2 py-0.5 text-[10px] font-bold text-secondary';
         } else {
           topChip.className = 'glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-label-md font-bold text-urgency-now border-urgency-now/60';
           topIcon.textContent = 'signal_cellular_off';
-          topText.textContent = 'CELLULAR OFFLINE · MESH';
+          topText.textContent = 'BACKEND UNREACHABLE';
           cellBtn.className = 'glass-chip px-2.5 py-1 inline-flex items-center gap-1.5 text-label-md font-bold text-urgency-now border-urgency-now/60';
           cellIcon.textContent = 'signal_cellular_off';
-          cellText.textContent = 'Cellular: OFFLINE';
-          topoBadge.textContent = gatewayBackhaulReady ? 'MESH FAILOVER · 2-HOP' : 'MESH ONLY · NO UPLINK';
+          cellText.textContent = 'Backend: OFFLINE';
+          topoBadge.textContent = gatewayBackhaulReady ? 'BACKEND UNREACHABLE' : 'BACKEND UNREACHABLE';
           topoBadge.className = 'glass-chip px-2 py-0.5 text-[10px] font-bold text-[#2EC4D6] border-[#2EC4D6]/50';
         }
         uplinkText.textContent = gatewayBackhaulReady ? 'GW Backhaul: READY' : 'GW Backhaul: NONE';
@@ -563,7 +524,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         document.getElementById('statOnline').textContent = String(connectedCount);
         document.getElementById('statOffline').textContent = String(disconnectedCount);
         document.getElementById('statMesh').textContent = String(meshCount);
-        document.getElementById('statAlerts').textContent = alertDelivered ? '0' : '1';
+        document.getElementById('statAlerts').textContent = String(OPEN_ALERTS);
         document.getElementById('badgeOfflineCount').textContent = `${disconnectedCount} OFFLINE`;
 
         // Filter & render table
@@ -585,8 +546,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           const relayTag = d.relayClients > 0 ? `<span class="ml-1 px-1.5 py-0.2 rounded bg-[#2EC4D6]/20 text-[#2EC4D6] text-[10px]">Relay (${d.relayClients})</span>` : '';
 
           return `
-            <tr data-row-id="${d.id}" class="${rowCls} cursor-pointer transition-colors">
-              <td class="py-2 px-1.5 font-orbitron text-[11px] font-bold text-primary whitespace-nowrap">${d.id}</td>
+            <tr data-row-id="${esc(d.id)}" class="${rowCls} cursor-pointer transition-colors">
+              <td class="py-2 px-1.5 font-orbitron text-[11px] font-bold text-primary whitespace-nowrap">${esc(d.id)}</td>
               <td class="py-2 px-1.5 ${modeCls}">${d.mode}</td>
               <td class="py-2 px-1.5 text-on-surface whitespace-nowrap">${d.connectedThrough}${relayTag}</td>
               <td class="py-2 px-1.5 whitespace-nowrap">
@@ -611,7 +572,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           });
         });
 
-        renderTopology(stateMap, devices);
+        renderTopology(stateMap, devices.slice(0, 18));
         renderAlertFlow(stateMap);
       }
 
@@ -627,7 +588,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           const p1 = NODES_META[d.id];
           if (d.disconnected) {
             // Dashed red disconnected indicator toward GW/nearest
-            const target = NODES_META[d.id === 'BOX-028' ? 'BOX-003' : 'BOX-024'];
+            const target = NODES_META.GW;
             edgesHtml += `<line x1="${p1.x}" y1="${p1.y}" x2="${target.x}" y2="${target.y}" stroke="${COLORS.disconnected}" stroke-width="1.5" stroke-dasharray="4 4" stroke-opacity="0.55" />`;
             return;
           }
@@ -698,10 +659,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               : d.mode;
 
           nodesHtml += `
-            <g data-node-id="${d.id}" transform="translate(${pos.x}, ${pos.y})" style="cursor:pointer;">
+            <g data-node-id="${esc(d.id)}" transform="translate(${pos.x}, ${pos.y})" style="cursor:pointer;">
               ${halo}
               <circle r="${radius}" fill="#0A2033" stroke="${ringColor}" stroke-width="${isSelected ? 2.8 : 2}" ${d.disconnected ? 'stroke-dasharray="4 3"' : ''} />
-              <text y="3" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700" font-family="Orbitron, sans-serif">${d.id}</text>
+              <text y="3" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700" font-family="Orbitron, sans-serif">${esc(d.id)}</text>
               <text y="${radius + 13}" text-anchor="middle" fill="${ringColor}" font-size="9.5" font-weight="600" font-family="Inter, sans-serif">${subLabel}</text>
               ${relayBadge}
             </g>
@@ -720,7 +681,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
 
       function renderAlertFlow(stateMap) {
-        const d = stateMap[alertOriginId] || stateMap['BOX-019'];
+        const d = stateMap[alertOriginId] || Object.values(stateMap)[0];
+        if (!d) return;
         const flowEl = document.getElementById('alertFlowSteps');
         const pillEl = document.getElementById('alertStatusPill');
 
@@ -730,7 +692,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         let statusText = 'Delivered';
         let statusColor = COLORS.connected;
         if (d.disconnected || !d.reachesGw) {
-          statusText = 'Pending — awaiting uplink';
+          statusText = 'No recent signal';
           statusColor = COLORS.pending;
         } else if (alertStage === 'Sending') {
           statusText = 'Sending';
@@ -759,31 +721,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         flowEl.innerHTML = steps.map((s, idx) => `
           <span class="px-2 py-0.5 rounded-md border truncate"
             style="border-color:${s.active ? s.color : 'rgba(255,255,255,0.16)'}; color:${s.active ? '#FFFFFF' : 'rgba(255,255,255,0.45)'}; background:${s.active ? 'rgba(255,255,255,0.08)' : 'transparent'};">
-            ${s.label}
+            ${esc(s.label)}
           </span>
           ${idx < steps.length - 1 ? '<span class="text-on-surface-variant">→</span>' : ''}
         `).join('');
       }
-
-      // Event Listeners
-      function toggleCellular() {
-        cellularOnline = !cellularOnline;
-        renderAll();
-      }
-      document.getElementById('topConnChip').addEventListener('click', toggleCellular);
-      document.getElementById('btnCellularToggle').addEventListener('click', toggleCellular);
-
-      document.getElementById('btnUplinkToggle').addEventListener('click', () => {
-        gatewayBackhaulReady = !gatewayBackhaulReady;
-        renderAll();
-      });
-
-      document.getElementById('btnTriggerAlert').addEventListener('click', () => {
-        const order = ['Sending', 'Relayed', 'Delivered'];
-        const nextIdx = (order.indexOf(alertStage) + 1) % order.length;
-        alertStage = order[nextIdx];
-        renderAll();
-      });
 
       document.querySelectorAll('.dev-filter').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -797,7 +739,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       });
 
-      renderAll();
+      async function refresh() {
+        try {
+          const [feed, households] = await Promise.all([api('/api/alerts'), api('/api/households')]);
+          build(feed, households);
+          cellularOnline = true;
+          header.ok();
+        } catch (e) {
+          cellularOnline = false;
+          header.fail(e.message);
+        }
+        const nodes = document.querySelector('main h1')?.nextElementSibling;
+        if (nodes) nodes.textContent = BASE_DEVICES.length + (BASE_DEVICES.length === 1 ? ' NODE' : ' NODES');
+        if (!BASE_DEVICES.some(d => d.id === selectedId)) { selectedId = BASE_DEVICES.length ? BASE_DEVICES[0].id : null; alertOriginId = selectedId; }
+        renderAll();
+      }
+      header.init();
+      refresh();
+      setInterval(refresh, 10000);
     })();
 
     document.addEventListener('pointermove', (e) => {

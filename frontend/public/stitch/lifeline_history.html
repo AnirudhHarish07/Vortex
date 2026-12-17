@@ -213,9 +213,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="flex items-center gap-4">
         <span class="glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-status-online">
           <span class="material-symbols-outlined text-[15px]" aria-hidden="true">cell_tower</span>
-          <span>Online via Cellular</span>
+          <span>Connecting…</span>
         </span>
-        <span class="text-body-sm text-on-surface-variant">Last synced 2 min ago</span>
+        <span class="text-body-sm text-on-surface-variant">Syncing…</span>
         <span class="text-body-sm font-medium text-on-surface inline-flex items-center gap-2">
           <span class="w-7 h-7 rounded-full glass-chip inline-flex items-center justify-center text-[11px] font-semibold text-primary">HR</span>
           <span>Hari R. · Responder</span>
@@ -361,26 +361,44 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </footer>
   </div>
 
+  <script src="/stitch/live.js"></script>
   <script>
     (function () {
-      const ALERTS_HIST = [
-        { id: 'AL-904', box: 'BOX-009', person: 'Clara Chen', event: 'Oxygen', route: 'Cellular', pressed: '04:10', received: '04:10', resource: 'OXY-04', status: 'Closed' },
-        { id: 'AL-903', box: 'BOX-012', person: 'Victor Ortiz', event: 'Ventilator', route: 'Cellular', pressed: '03:45', received: '03:46', resource: 'GEN-02', status: 'Closed' },
-        { id: 'AL-902', box: 'BOX-024', person: 'Meera Nair', event: 'Cancel', route: 'Mesh', pressed: '03:20', received: '03:21', resource: '—', status: 'Cancelled' },
-        { id: 'AL-901', box: 'BOX-004', person: 'Liam O’Connor', event: 'Dialysis', route: 'Cellular', pressed: '02:50', received: '02:50', resource: 'AMB-01', status: 'Closed' },
-        { id: 'AL-900', box: 'BOX-018', person: 'Hannah Park', event: 'Wheelchair', route: 'Mesh', pressed: '02:15', received: '02:17', resource: 'TRN-03', status: 'Closed' },
-        { id: 'AL-899', box: 'BOX-029', person: 'Arthur Pendelton', event: 'Evacuation', route: 'Cellular', pressed: '01:40', received: '01:40', resource: 'RES-01', status: 'Closed' },
-        { id: 'AL-898', box: 'BOX-011', person: 'Nadia Al-Mansoor', event: 'Power Off', route: 'Mesh', pressed: '01:05', received: '01:06', resource: 'GEN-04', status: 'Closed' },
-        { id: 'AL-897', box: 'BOX-031', person: 'Priya Menon', event: 'Cancel', route: 'Cellular', pressed: '00:32', received: '00:32', resource: '—', status: 'Cancelled' }
-      ];
+      /* ---- Live data (replaces the hard-coded history rows) ---- */
+      const { api, esc, header, NEED, ROUTES } = window.VIORA;
+      let ALERTS_HIST = [];
+      let AUDIT_HIST = [];
+      const stamp = (iso) => {
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '--';
+        return d.toLocaleDateString([], { month: 'short', day: '2-digit' }) + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+      };
 
-      const AUDIT_HIST = [
-        { actor: 'Hari R.', action: 'Assigned GEN-03', target: 'BOX-007 · Marcus Thorne', time: '05:14' },
-        { actor: 'Admin · Kavya S.', action: 'Created admin account', target: 'Responder · Dev K.', time: '04:50' },
-        { actor: 'Hari R.', action: 'Changed household record', target: 'BOX-021 · Updated backup hours', time: '04:12' },
-        { actor: 'System', action: 'Blocked duplicate packet', target: 'BOX-014 · 30s dedup window', time: '03:58' },
-        { actor: 'Kavya S.', action: 'Marked resource unavailable', target: 'AMB-04 · Maintenance Bay 1', time: '03:30' }
-      ];
+      async function refresh() {
+        try {
+          const feed = await api('/api/alerts');
+          ALERTS_HIST = feed.slice().sort((a, b) => new Date(b.received_at) - new Date(a.received_at)).map(a => {
+            const h = a.household && a.household.consent !== false ? a.household : null;
+            const resources = (a.assignments || []).map(x => x.resource).filter(Boolean);
+            return {
+              id: 'AL-' + a.id, box: a.box_id, person: (h && h.contact1_name) || 'Unregistered household',
+              event: (NEED[a.event] || [a.event])[0], route: ROUTES[a.route] || a.route || '--',
+              pressed: stamp(a.pressed_at || a.received_at), received: stamp(a.received_at),
+              resource: resources.length ? resources.join(', ') : '—',
+              status: a.event === 'CANCEL' || a.withdrawn ? 'Cancelled' : a.status
+            };
+          });
+          header.ok();
+        } catch (e) { header.fail(e.message); }
+        try {
+          const audit = await api('/api/admin/audit?limit=200');
+          AUDIT_HIST = audit.map(r => ({ actor: r.actor, action: r.action, target: r.target, time: stamp(r.time) }));
+        } catch (e) {
+          AUDIT_HIST = [{ actor: '—', action: e.status === 403 ? 'The audit log is visible to super admins only' : e.message, target: '', time: '' }];
+        }
+        renderAlerts();
+        renderAudit();
+      }
 
       let query = '';
 
@@ -391,17 +409,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         tbody.innerHTML = rows.map(r => {
           const st = r.status === 'Closed'
             ? `<span class="glass-chip px-2 py-0.5 text-[11px] font-semibold text-status-online">Closed</span>`
-            : `<span class="glass-chip px-2 py-0.5 text-[11px] font-medium text-on-surface-variant">Cancelled · withdrawn, kept in history</span>`;
+            : r.status === 'Cancelled'
+              ? `<span class="glass-chip px-2 py-0.5 text-[11px] font-medium text-on-surface-variant">Cancelled · withdrawn, kept in history</span>`
+              : `<span class="glass-chip px-2 py-0.5 text-[11px] font-semibold text-primary">${esc(r.status)}</span>`;
           return `
-            <tr data-al-id="${r.id}" class="his-row cursor-pointer hover:bg-white/5">
-              <td class="py-2.5 px-2 font-orbitron text-label-md text-primary">${r.id}</td>
-              <td class="py-2.5 px-2 font-orbitron text-label-md text-secondary">${r.box}</td>
-              <td class="py-2.5 px-2 font-semibold text-on-surface">${r.person}</td>
-              <td class="py-2.5 px-2 text-on-surface">${r.event}</td>
-              <td class="py-2.5 px-2 text-on-surface-variant">${r.route}</td>
-              <td class="py-2.5 px-2 tabular-nums text-on-surface-variant">${r.pressed}</td>
-              <td class="py-2.5 px-2 tabular-nums text-on-surface-variant">${r.received}</td>
-              <td class="py-2.5 px-2 font-orbitron text-label-md text-on-surface">${r.resource}</td>
+            <tr data-al-id="${esc(r.id)}" class="his-row cursor-pointer hover:bg-white/5">
+              <td class="py-2.5 px-2 font-orbitron text-label-md text-primary">${esc(r.id)}</td>
+              <td class="py-2.5 px-2 font-orbitron text-label-md text-secondary">${esc(r.box)}</td>
+              <td class="py-2.5 px-2 font-semibold text-on-surface">${esc(r.person)}</td>
+              <td class="py-2.5 px-2 text-on-surface">${esc(r.event)}</td>
+              <td class="py-2.5 px-2 text-on-surface-variant">${esc(r.route)}</td>
+              <td class="py-2.5 px-2 tabular-nums text-on-surface-variant">${esc(r.pressed)}</td>
+              <td class="py-2.5 px-2 tabular-nums text-on-surface-variant">${esc(r.received)}</td>
+              <td class="py-2.5 px-2 font-orbitron text-label-md text-on-surface">${esc(r.resource)}</td>
               <td class="py-2.5 px-2">${st}</td>
             </tr>
           `;
@@ -414,10 +434,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             document.getElementById('tlTitle').textContent = `${item.id} TIMELINE`;
             document.getElementById('tlPerson').textContent = `${item.box} · ${item.person} (${item.event})`;
             document.getElementById('tlEvents').innerHTML = `
-              <li><span class="text-secondary font-orbitron text-[11px]">${item.pressed}</span> — Button pressed on remote (${item.route})</li>
-              <li><span class="text-secondary font-orbitron text-[11px]">${item.received}</span> — Received by Cloud Gateway</li>
-              <li><span class="text-secondary font-orbitron text-[11px]">${item.received}</span> — Resource ${item.resource} dispatched</li>
-              <li><span class="text-status-online font-orbitron text-[11px]">DONE</span> — Final status: ${item.status}</li>
+              <li><span class="text-secondary font-orbitron text-[11px]">${esc(item.pressed)}</span> — Button pressed on remote (${esc(item.route)})</li>
+              <li><span class="text-secondary font-orbitron text-[11px]">${esc(item.received)}</span> — Received by Cloud Gateway</li>
+              ${item.resource !== '—' ? `<li><span class="text-secondary font-orbitron text-[11px]">${esc(item.received)}</span> — Resource ${esc(item.resource)} assigned</li>` : ''}
+              <li><span class="text-status-online font-orbitron text-[11px]">NOW</span> — Status: ${esc(item.status)}</li>
             `;
             document.getElementById('timelinePanel').hidden = false;
           });
@@ -430,10 +450,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         const rows = AUDIT_HIST.filter(r => !q || r.actor.toLowerCase().includes(q) || r.action.toLowerCase().includes(q) || r.target.toLowerCase().includes(q));
         tbody.innerHTML = rows.map(r => `
           <tr class="hover:bg-white/5">
-            <td class="py-2.5 px-3 font-semibold text-on-surface">${r.actor}</td>
-            <td class="py-2.5 px-3 text-primary">${r.action}</td>
-            <td class="py-2.5 px-3 text-on-surface-variant">${r.target}</td>
-            <td class="py-2.5 px-3 tabular-nums text-on-surface-variant">${r.time}</td>
+            <td class="py-2.5 px-3 font-semibold text-on-surface">${esc(r.actor)}</td>
+            <td class="py-2.5 px-3 text-primary">${esc(r.action)}</td>
+            <td class="py-2.5 px-3 text-on-surface-variant">${esc(r.target)}</td>
+            <td class="py-2.5 px-3 tabular-nums text-on-surface-variant">${esc(r.time)}</td>
           </tr>
         `).join('');
       }
@@ -453,8 +473,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       document.getElementById('btnCloseTl').addEventListener('click', () => { document.getElementById('timelinePanel').hidden = true; });
       document.getElementById('hisSearch').addEventListener('input', e => { query = e.target.value; renderAlerts(); renderAudit(); });
 
-      renderAlerts();
-      renderAudit();
+      header.init();
+      refresh();
+      setInterval(refresh, 10000);
     })();
 
     document.addEventListener('pointermove', (e) => {
