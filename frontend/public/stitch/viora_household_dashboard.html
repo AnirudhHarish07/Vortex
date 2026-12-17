@@ -1,0 +1,871 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIORA — Household Resident Dashboard</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#05070A',
+        'surface-container-low': '#030507',
+        'surface-container': '#0B0F15',
+        'surface-container-high': '#131A24',
+        'on-surface': '#F8FAFC',
+        'on-surface-variant': '#94A3B8',
+        'primary': '#38BDF8',
+        'on-primary': '#082F49',
+        'primary-container': '#0C2D48',
+        'on-primary-container': '#BAE6FD',
+        'secondary': '#2DD4BF',
+        'on-secondary': '#042F2E',
+        'secondary-container': '#062C2B',
+        'on-secondary-container': '#99F6E4',
+        'outline': '#334155',
+        'outline-variant': '#1E293B',
+        'urgency-now': '#FF4D5E',
+        'on-urgency-now': '#3B0A12',
+        'urgency-now-container': '#3B0A12',
+        'on-urgency-now-container': '#FFDAD9',
+        'urgency-soon': '#F59E0B',
+        'on-urgency-soon': '#2E1B04',
+        'urgency-soon-container': '#2E1B04',
+        'on-urgency-soon-container': '#FDE68A',
+        'urgency-countdown': '#2DD4BF',
+        'on-urgency-countdown': '#042F2E',
+        'urgency-countdown-container': '#062C2B',
+        'on-urgency-countdown-container': '#99F6E4',
+        'urgency-urgent': '#A78BFA',
+        'on-urgency-urgent': '#22134A',
+        'urgency-urgent-container': '#22134A',
+        'on-urgency-urgent-container': '#EDE9FE',
+        'urgency-closed': '#64748B',
+        'on-urgency-closed': '#F8F9F9',
+        'status-online': '#34D399',
+        'on-status-online': '#022C22',
+        'status-online-container': '#062E24',
+        'on-status-online-container': '#A7F3D0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Orbitron"', 'sans-serif'],
+        'metric': ['"Orbitron"', 'sans-serif'],
+        'headline': ['"Orbitron"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '40px', letterSpacing: '1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '1px', fontWeight: '700' }],
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'metric-md': ['22px', { lineHeight: '28px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'metric-sm': ['16px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '1.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-transition': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --glass-fill: rgba(10, 20, 32, 0.42);
+      --glass-stroke: rgba(255, 255, 255, 0.24);
+      --glass-sheen-top: rgba(255, 255, 255, 0.14);
+      --glass-sheen-bottom: rgba(255, 255, 255, 0.03);
+      --glass-chip-fill: rgba(10, 22, 34, 0.42);
+      --accent: #2DB8FF;
+      --accent-soft: rgba(20, 110, 170, 0.38);
+    }
+    html, body {
+      margin: 0; padding: 0; width: 100%; min-height: 100%;
+      background-color: #061019; color: #FFFFFF; font-family: 'Inter', sans-serif;
+    }
+    .font-orbitron { font-family: 'Orbitron', sans-serif; }
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .glass-panel {
+      position: relative;
+      background: linear-gradient(135deg, var(--glass-sheen-top) 0%, var(--glass-sheen-bottom) 100%), var(--glass-fill);
+      backdrop-filter: blur(18px) saturate(145%); -webkit-backdrop-filter: blur(18px) saturate(145%);
+      border: 1px solid var(--glass-stroke); border-radius: 16px;
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+    .glass-chip {
+      background-color: var(--glass-chip-fill); backdrop-filter: blur(12px) saturate(140%); -webkit-backdrop-filter: blur(12px) saturate(140%);
+      border: 1px solid var(--glass-stroke); border-radius: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    .glass-chip-active {
+      background-color: var(--accent-soft); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1.5px solid var(--accent); border-radius: 12px;
+      box-shadow: 0 0 22px rgba(45, 184, 255, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    }
+    input.viora-input, select.viora-input, textarea.viora-input {
+      width: 100%;
+      background-color: rgba(6, 16, 25, 0.72) !important;
+      border: 1px solid rgba(255, 255, 255, 0.20) !important;
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 13px;
+      color: #F8FAFC !important;
+      outline: none;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    input.viora-input:focus, select.viora-input:focus {
+      border-color: #2DB8FF !important;
+      box-shadow: 0 0 0 2px rgba(45, 184, 255, 0.24) !important;
+    }
+    input.viora-input:disabled, select.viora-input:disabled, input.viora-input[readonly] {
+      background-color: rgba(6, 16, 25, 0.42) !important;
+      color: #CBD5E1 !important;
+      border-color: rgba(255, 255, 255, 0.12) !important;
+      cursor: not-allowed;
+    }
+    select.viora-input option {
+      background-color: #081826;
+      color: #F8FAFC;
+    }
+    .glass-scroll::-webkit-scrollbar { width: 5px; }
+    .glass-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 9999px; }
+    .leaflet-container { background: #081C2C; font-family: 'Inter', sans-serif; }
+  </style>
+<script>(function(){try{const s=JSON.parse(sessionStorage.getItem("viora-session")||"null");if(!s||!s.access_token){location.replace("/stitch/viora_login.html");return}const resident=location.pathname.endsWith("viora_household_user_dashboard.html");const editor=location.pathname.endsWith("viora_household_dashboard.html");if(s.role==="family"&&!resident&&!editor){location.replace("/stitch/viora_household_user_dashboard.html")}else if(s.role!=="family"&&(resident||editor)){location.replace("/stitch/lifeline_command_center_template.html")}}catch{location.replace("/stitch/viora_login.html")}})();</script></head>
+<body class="antialiased selection:bg-primary selection:text-on-primary">
+  <div class="relative min-h-[1024px] w-full overflow-x-hidden flex flex-col p-3 sm:p-4 gap-3" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- DARK NAVY + TEAL/BLUE GLOW BACKDROP -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+      <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full block">
+        <defs>
+          <radialGradient id="hhBg" cx="55%" cy="45%" r="65%">
+            <stop offset="0%" stop-color="#0E344D"></stop>
+            <stop offset="55%" stop-color="#081C2C"></stop>
+            <stop offset="100%" stop-color="#040C14"></stop>
+          </radialGradient>
+          <radialGradient id="hhGlow1" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#2DB8FF" stop-opacity="0.34"></stop>
+            <stop offset="100%" stop-color="#2DB8FF" stop-opacity="0"></stop>
+          </radialGradient>
+          <radialGradient id="hhGlow2" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#2EC4D6" stop-opacity="0.28"></stop>
+            <stop offset="100%" stop-color="#2EC4D6" stop-opacity="0"></stop>
+          </radialGradient>
+          <pattern id="hhGrid" width="72" height="72" patternUnits="userSpaceOnUse">
+            <path d="M 72 0 L 0 0 0 72" fill="none" stroke="#2EC4D6" stroke-opacity="0.10" stroke-width="0.8"></path>
+          </pattern>
+        </defs>
+        <rect width="1440" height="900" fill="url(#hhBg)"></rect>
+        <circle cx="320" cy="240" r="360" fill="url(#hhGlow1)"></circle>
+        <circle cx="1100" cy="640" r="420" fill="url(#hhGlow2)"></circle>
+        <rect width="1440" height="900" fill="url(#hhGrid)"></rect>
+      </svg>
+    </div>
+
+    <!-- TOP BAR (HOUSEHOLD PORTAL) -->
+    <header class="relative z-10 glass-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl glass-chip-active flex items-center justify-center text-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home_health</span>
+        </div>
+        <div>
+          <span class="font-orbitron text-[18px] font-bold tracking-wider text-primary">VIORA</span>
+          <span class="text-[12px] text-on-surface-variant ml-2 hidden sm:inline">Household Resident Portal · BOX-014</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="/stitch/viora_household_user_dashboard.html" class="glass-chip px-3 py-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary hover:border-primary/60 transition-colors">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">dashboard</span>
+          <span>View Dashboard</span>
+        </a>
+        <span class="glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#34D399]">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">cell_tower</span>
+          <span>Online via Cellular</span>
+        </span>
+        <span class="text-[12px] font-medium text-on-surface hidden md:inline">Elena Vance</span>
+        <a href="/stitch/viora_login.html" class="glass-chip px-3 py-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#FF6B7A] hover:border-[#FF6B7A]/60 transition-colors">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">logout</span>
+          <span>Logout</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- TWO-COLUMN HOUSEHOLD WORKSPACE -->
+    <form id="householdForm" class="relative z-10 flex-1 max-w-[1380px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch" novalidate>
+
+      <!-- LEFT COLUMN: MY REQUESTS + HOUSEHOLD ADDRESS & LOCATION (5 cols) -->
+      <div class="lg:col-span-5 flex flex-col gap-3">
+        <!-- MY REQUESTS -->
+        <section aria-label="My Requests" class="glass-panel p-3.5 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between border-b border-white/10 pb-2">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">assignment</span>
+              <h1 class="font-orbitron text-[14px] font-bold tracking-wider text-secondary">MY REQUESTS</h1>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="requestCountBadge" class="glass-chip px-2.5 py-0.5 font-orbitron text-[11px] font-bold text-primary">3</span>
+              <button type="button" id="toggleEmptyRequestsBtn" class="glass-chip px-2.5 py-1 text-[10px] font-semibold text-on-surface-variant hover:text-primary transition-colors">
+                Empty State
+              </button>
+            </div>
+          </div>
+
+          <!-- Requests List -->
+          <div id="requestsList" class="flex flex-col gap-2">
+            <article class="glass-chip p-3 flex flex-col gap-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-[12px] font-semibold text-on-surface">Oxygen Cylinder Resupply (OXY-11)</div>
+                  <div class="text-[10px] text-on-surface-variant mt-0.5">Submitted: 17 Dec 2026 · 05:18 UTC</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FF6B7A]/20 text-[#FF6B7A] border border-[#FF6B7A]/50 shrink-0">ACTIVE</span>
+              </div>
+              <p class="text-[11px] text-on-surface-variant leading-relaxed">
+                Mains power offline for 25m; concentrator running on 1.5h battery reserve. Harbor Dispatch unit assigned (ETA ~20 min).
+              </p>
+            </article>
+
+            <article class="glass-chip p-3 flex flex-col gap-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-[12px] font-semibold text-on-surface">Backup Battery Check &amp; Calibration</div>
+                  <div class="text-[10px] text-on-surface-variant mt-0.5">Submitted: 14 Dec 2026 · 14:40 UTC</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F59E0B]/20 text-[#FFB833] border border-[#F59E0B]/50 shrink-0">SCHEDULED</span>
+              </div>
+              <p class="text-[11px] text-on-surface-variant leading-relaxed">
+                Field technician scheduled to inspect VIORA Box battery health and verify mesh relay signal on Floor 3.
+              </p>
+            </article>
+
+            <article class="glass-chip p-3 flex flex-col gap-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-[12px] font-semibold text-on-surface">Emergency Contact &amp; Address Verification</div>
+                  <div class="text-[10px] text-on-surface-variant mt-0.5">Submitted: 02 Dec 2026 · 09:15 UTC</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/40 shrink-0">RESOLVED</span>
+              </div>
+              <p class="text-[11px] text-on-surface-variant leading-relaxed">
+                Household GPS pin and primary/secondary responder contacts verified by Harbor Sector coordinator.
+              </p>
+            </article>
+          </div>
+
+          <!-- Empty State -->
+          <div id="requestsEmptyState" class="hidden glass-chip p-5 flex flex-col items-center justify-center text-center gap-2">
+            <span class="material-symbols-outlined text-[28px] text-on-surface-variant" aria-hidden="true">inbox</span>
+            <div class="text-[13px] font-semibold text-on-surface">No emergency or support requests yet</div>
+            <p class="text-[11px] text-on-surface-variant max-w-[280px] leading-relaxed">
+              When your household triggers an alert or requests backup equipment, its live status and responder updates will appear here.
+            </p>
+          </div>
+
+          <div class="glass-chip p-2.5 flex items-center justify-between text-[11px]">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[16px] text-[#34D399]" aria-hidden="true">headset_mic</span>
+              <span class="text-on-surface-variant">Harbor Dispatch 24/7: <strong class="text-on-surface">+1 (555) 010-4400</strong></span>
+            </div>
+            <a href="../lifeline-help/Help.html" class="font-semibold text-primary hover:underline">Help Guide</a>
+          </div>
+        </section>
+
+        <!-- 4. HOUSEHOLD ADDRESS & LOCATION + LEAFLET MAP -->
+        <section aria-label="Household Address and Location" class="glass-panel p-3.5 flex flex-col gap-2.5 flex-1">
+          <div class="flex items-center justify-between border-b border-white/10 pb-2">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">location_on</span>
+              <h3 class="font-orbitron text-[12px] font-bold tracking-wider text-secondary">HOUSEHOLD ADDRESS &amp; LOCATION</h3>
+            </div>
+            <span class="text-[10px] text-on-surface-variant">Click map or drag pin</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[12px]">
+            <div class="sm:col-span-2">
+              <label for="completeAddress" class="block text-[11px] font-medium text-on-surface-variant mb-1">Complete Address</label>
+              <input id="completeAddress" type="text" value="412 Harborview Rd, Block A, Coastal Sector" required class="viora-input editable-field">
+            </div>
+            <div>
+              <label for="floorNumber" class="block text-[11px] font-medium text-on-surface-variant mb-1">Floor Number</label>
+              <input id="floorNumber" type="text" value="3" class="viora-input editable-field">
+            </div>
+            <div>
+              <label for="landmark" class="block text-[11px] font-medium text-on-surface-variant mb-1">Landmark</label>
+              <input id="landmark" type="text" value="Near Old Pier" class="viora-input editable-field">
+            </div>
+            <div>
+              <label for="liftAvailable" class="block text-[11px] font-medium text-on-surface-variant mb-1">Lift / Elevator Available?</label>
+              <select id="liftAvailable" class="viora-input editable-field">
+                <option value="Yes">Yes</option>
+                <option value="No" selected>No</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="latitudeInput" class="block text-[11px] font-medium text-on-surface-variant mb-1">Latitude</label>
+                <input id="latitudeInput" type="number" step="0.0001" value="13.0285" class="viora-input font-orbitron text-[11px] editable-field">
+              </div>
+              <div>
+                <label for="longitudeInput" class="block text-[11px] font-medium text-on-surface-variant mb-1">Longitude</label>
+                <input id="longitudeInput" type="number" step="0.0001" value="80.2412" class="viora-input font-orbitron text-[11px] editable-field">
+              </div>
+            </div>
+          </div>
+          <div class="rounded-xl overflow-hidden border border-white/20 flex-1 min-h-[220px]">
+            <div id="householdLeafletMap" class="w-full h-full min-h-[220px]"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: MY HOUSEHOLD FORM (7 cols) -->
+      <section aria-label="My Household" class="lg:col-span-7 glass-panel p-3.5 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">home_pin</span>
+            <h2 class="font-orbitron text-[14px] font-bold tracking-wider text-secondary">MY HOUSEHOLD</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="formModeBadge" class="glass-chip px-2.5 py-0.5 text-[11px] font-semibold text-[#34D399]">Saved Record</span>
+            <button type="button" id="editDetailsBtn" class="glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary hover:border-primary/60 transition-colors">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">edit</span>
+              <span>Edit My Details</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Feedback Banner -->
+        <div id="formFeedback" class="hidden px-3.5 py-2 rounded-xl text-[12px] font-medium flex items-center gap-2" role="status"></div>
+
+        <!-- 2. PATIENT INFORMATION -->
+        <div class="glass-chip p-3 flex flex-col gap-2.5">
+          <div class="flex items-center gap-2 border-b border-white/10 pb-1.5">
+            <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">personal_injury</span>
+            <h3 class="font-orbitron text-[12px] font-bold tracking-wider text-on-surface">PATIENT INFORMATION</h3>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[12px]">
+            <div>
+              <label for="boxId" class="block text-[11px] font-medium text-on-surface-variant mb-1">Box ID (Pre-assigned)</label>
+              <input id="boxId" type="text" value="BOX-014" readonly class="viora-input font-orbitron tracking-wide">
+            </div>
+            <div>
+              <label for="patientName" class="block text-[11px] font-medium text-on-surface-variant mb-1">Patient Full Name</label>
+              <input id="patientName" type="text" value="Elena Vance" required class="viora-input editable-field">
+            </div>
+            <div>
+              <label for="patientAge" class="block text-[11px] font-medium text-on-surface-variant mb-1">Patient Age</label>
+              <input id="patientAge" type="number" min="0" max="120" value="68" required class="viora-input editable-field">
+            </div>
+            <div class="sm:col-span-2">
+              <label for="medicalCondition" class="block text-[11px] font-medium text-on-surface-variant mb-1">Medical Condition / Disorder</label>
+              <input id="medicalCondition" type="text" value="Severe COPD / Chronic Hypoxemia" required class="viora-input editable-field">
+            </div>
+            <div>
+              <label for="dependencyType" class="block text-[11px] font-medium text-on-surface-variant mb-1">Dependency Type</label>
+              <select id="dependencyType" class="viora-input editable-field">
+                <option value="Oxygen" selected>Oxygen</option>
+                <option value="Ventilator">Ventilator</option>
+                <option value="Dialysis">Dialysis</option>
+                <option value="Wheelchair">Wheelchair</option>
+                <option value="Bedridden">Bedridden</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3 pt-0.5">
+              <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                <input id="patientCanWalk" type="checkbox" class="editable-field rounded border-white/30 bg-[#061019] text-[#2DB8FF] focus:ring-[#2DB8FF]">
+                <span class="text-[12px] text-on-surface">The patient can walk.</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. HOME EQUIPMENT DETAILS -->
+        <div class="glass-chip p-3 flex flex-col gap-2.5">
+          <div class="flex items-center gap-2 border-b border-white/10 pb-1.5">
+            <span class="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">medical_services</span>
+            <h3 class="font-orbitron text-[12px] font-bold tracking-wider text-on-surface">HOME EQUIPMENT DETAILS</h3>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[12px]">
+            <div>
+              <label for="equipmentName" class="block text-[11px] font-medium text-on-surface-variant mb-1">Home Equipment Name</label>
+              <input id="equipmentName" type="text" value="Stationary Oxygen Concentrator" class="viora-input editable-field">
+            </div>
+            <div>
+              <label for="equipmentModel" class="block text-[11px] font-medium text-on-surface-variant mb-1">Equipment Model / Manufacturer</label>
+              <input id="equipmentModel" type="text" value="Philips Respironics EverFlo" class="viora-input editable-field">
+            </div>
+            <div>
+              <label for="equipmentType" class="block text-[11px] font-medium text-on-surface-variant mb-1">Equipment Type</label>
+              <input id="equipmentType" type="text" value="Continuous Flow Respiratory Support" class="viora-input editable-field">
+            </div>
+            <div>
+              <label for="equipmentUnits" class="block text-[11px] font-medium text-on-surface-variant mb-1">Number of Equipment Units</label>
+              <input id="equipmentUnits" type="number" min="1" max="20" value="2" class="viora-input editable-field">
+            </div>
+            <div class="sm:col-span-2">
+              <label for="backupPowerHours" class="block text-[11px] font-medium text-on-surface-variant mb-1">Backup Power (hours)</label>
+              <input id="backupPowerHours" type="number" step="0.5" min="0" value="1.5" placeholder="e.g. 4.0" class="viora-input editable-field">
+              <p class="text-[11px] text-on-surface-variant mt-1">How long the equipment runs without mains power. Leave blank if unknown.</p>
+            </div>
+            <div id="dialysisDueWrapper" class="sm:col-span-2 hidden">
+              <label for="nextDialysisDue" class="block text-[11px] font-medium text-[#FFB833] mb-1">Next Dialysis Due Date</label>
+              <input id="nextDialysisDue" type="date" class="viora-input editable-field">
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. CONTACT INFORMATION -->
+        <div class="glass-chip p-3 flex flex-col gap-2.5">
+          <div class="flex items-center gap-2 border-b border-white/10 pb-1.5">
+            <span class="material-symbols-outlined text-[16px] text-[#34D399]" aria-hidden="true">call</span>
+            <h3 class="font-orbitron text-[12px] font-bold tracking-wider text-on-surface">CONTACT INFORMATION</h3>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[12px]">
+            <div class="glass-chip p-2.5 flex flex-col gap-1.5">
+              <div class="text-[11px] font-semibold text-primary">Contact 1 (Primary)</div>
+              <div>
+                <label for="contact1Name" class="block text-[10px] text-on-surface-variant mb-0.5">Contact Name</label>
+                <input id="contact1Name" type="text" value="Marcus Vance" required class="viora-input editable-field">
+              </div>
+              <div>
+                <label for="contact1Phone" class="block text-[10px] text-on-surface-variant mb-0.5">Phone Number</label>
+                <input id="contact1Phone" type="tel" value="+1 (555) 019-4100" required class="viora-input editable-field">
+              </div>
+            </div>
+            <div class="glass-chip p-2.5 flex flex-col gap-1.5">
+              <div class="text-[11px] font-semibold text-secondary">Contact 2 (Secondary)</div>
+              <div>
+                <label for="contact2Name" class="block text-[10px] text-on-surface-variant mb-0.5">Contact Name</label>
+                <input id="contact2Name" type="text" value="Clara Lin" class="viora-input editable-field">
+              </div>
+              <div>
+                <label for="contact2Phone" class="block text-[10px] text-on-surface-variant mb-0.5">Phone Number</label>
+                <input id="contact2Phone" type="tel" value="+1 (555) 018-8801" class="viora-input editable-field">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. GUARDIAN INFORMATION -->
+        <div class="glass-chip p-3 flex flex-col gap-2.5">
+          <div class="flex items-center gap-2 border-b border-white/10 pb-1.5">
+            <span class="material-symbols-outlined text-[16px] text-[#FFB833]" aria-hidden="true">shield_person</span>
+            <h3 class="font-orbitron text-[12px] font-bold tracking-wider text-on-surface">GUARDIAN INFORMATION</h3>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[12px]">
+            <div class="sm:col-span-2">
+              <label for="guardianName" class="block text-[11px] font-medium text-on-surface-variant mb-1">Guardian Full Name</label>
+              <input id="guardianName" type="text" value="Marcus Vance" required class="viora-input editable-field">
+            </div>
+            <div>
+              <label for="guardianAge" class="block text-[11px] font-medium text-on-surface-variant mb-1">Guardian Age</label>
+              <input id="guardianAge" type="number" min="18" max="120" value="41" required class="viora-input editable-field">
+            </div>
+            <div>
+              <label for="guardianSex" class="block text-[11px] font-medium text-on-surface-variant mb-1">Guardian Sex</label>
+              <select id="guardianSex" class="viora-input editable-field">
+                <option value="Male" selected>Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </div>
+            <div>
+              <label for="guardianPhone" class="block text-[11px] font-medium text-on-surface-variant mb-1">Guardian Contact Number</label>
+              <input id="guardianPhone" type="tel" value="+1 (555) 019-4100" required class="viora-input editable-field">
+            </div>
+            <div>
+              <label for="guardianRelationship" class="block text-[11px] font-medium text-on-surface-variant mb-1">Relationship to Patient</label>
+              <input id="guardianRelationship" type="text" value="Son / Primary Caregiver" required class="viora-input editable-field">
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. CONSENT & SAVE -->
+        <div class="glass-chip p-3 flex flex-col gap-2.5 mt-auto">
+          <label class="inline-flex items-start gap-2.5 cursor-pointer select-none">
+            <input id="responderConsent" type="checkbox" checked class="editable-field mt-0.5 rounded border-white/30 bg-[#061019] text-[#2DB8FF] focus:ring-[#2DB8FF]">
+            <span class="text-[12px] text-on-surface leading-snug">
+              I consent to these details being shown to authorized disaster responders.
+            </span>
+          </label>
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+            <span class="text-[11px] text-on-surface-variant">Last saved: 17 Dec 2026 · Verified by Harbor Sector</span>
+            <button type="submit" id="saveDetailsBtn" class="glass-chip-active px-5 py-2 inline-flex items-center gap-2 text-[12px] font-orbitron font-bold tracking-wider text-white hover:brightness-110 transition-all">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">save</span>
+              <span>SAVE MY DETAILS</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </form>
+
+    <!-- GUARDIAN OTP VERIFICATION MODAL -->
+    <div id="guardianOtpModal" class="hidden fixed inset-0 z-[1000] bg-[#040C14]/75 backdrop-blur-md flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="otpModalTitle">
+      <div class="glass-panel w-full max-w-[420px] p-5 flex flex-col gap-4">
+        <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px] text-[#FFB833]" aria-hidden="true">sms</span>
+            <h3 id="otpModalTitle" class="font-orbitron text-[14px] font-bold tracking-wider text-secondary">GUARDIAN OTP VERIFICATION</h3>
+          </div>
+          <button type="button" id="closeOtpModalBtn" aria-label="Close OTP modal" class="text-on-surface-variant hover:text-white">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-2 text-[12px]">
+          <p class="text-on-surface-variant leading-relaxed">
+            To protect household records, a 6-digit verification OTP has been sent to the guardian&#39;s phone number:
+          </p>
+          <div class="glass-chip px-3 py-2 flex items-center justify-between">
+            <span class="text-[11px] text-on-surface-variant">Guardian Phone</span>
+            <span id="otpTargetPhone" class="font-orbitron text-[12px] font-bold text-primary">+1 (555) 019-4100</span>
+          </div>
+          <div class="glass-chip px-3 py-1.5 flex items-center justify-between border-[#FFB833]/40 text-[11px]">
+            <span class="text-[#FFB833]">Prototype SMS Preview</span>
+            <span id="otpDemoPreview" class="font-orbitron font-bold text-white tracking-widest">000000</span>
+          </div>
+        </div>
+
+        <form id="guardianOtpForm" class="flex flex-col gap-3">
+          <div>
+            <label for="otpCodeInput" class="block text-[11px] font-medium text-on-surface-variant mb-1">Enter 6-Digit OTP</label>
+            <input id="otpCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit code" required class="viora-input font-orbitron text-center text-[16px] tracking-[0.35em]">
+          </div>
+          <div id="otpErrorMsg" class="hidden text-[11px] text-[#FF6B7A] font-medium"></div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button type="button" id="resendOtpBtn" class="text-[11px] font-semibold text-primary hover:underline">
+              Resend OTP
+            </button>
+            <div class="flex items-center gap-2">
+              <button type="button" id="cancelOtpBtn" class="glass-chip px-3.5 py-2 text-[12px] font-medium text-on-surface-variant hover:text-white">
+                Cancel
+              </button>
+              <button type="submit" class="glass-chip-active px-4 py-2 inline-flex items-center gap-1.5 text-[12px] font-orbitron font-bold tracking-wider text-white hover:brightness-110">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">verified</span>
+                <span>VERIFY &amp; SAVE</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // 1. My Requests empty-state toggle
+      const toggleEmptyBtn = document.getElementById('toggleEmptyRequestsBtn');
+      const requestsList = document.getElementById('requestsList');
+      const emptyState = document.getElementById('requestsEmptyState');
+      const countBadge = document.getElementById('requestCountBadge');
+      let showingEmpty = false;
+
+      toggleEmptyBtn.addEventListener('click', () => {
+        showingEmpty = !showingEmpty;
+        requestsList.classList.toggle('hidden', showingEmpty);
+        emptyState.classList.toggle('hidden', !showingEmpty);
+        countBadge.textContent = showingEmpty ? '0' : '3';
+        toggleEmptyBtn.textContent = showingEmpty ? 'Show Requests' : 'Empty State';
+      });
+
+      // 2. Dialysis Due Date conditional visibility
+      const dependencySelect = document.getElementById('dependencyType');
+      const dialysisWrapper = document.getElementById('dialysisDueWrapper');
+      function syncDialysisVisibility() {
+        const isDialysis = dependencySelect.value === 'Dialysis';
+        dialysisWrapper.classList.toggle('hidden', !isDialysis);
+      }
+      dependencySelect.addEventListener('change', syncDialysisVisibility);
+      syncDialysisVisibility();
+
+      // 3. Edit / Save Mode & Validation
+      const form = document.getElementById('householdForm');
+      const editBtn = document.getElementById('editDetailsBtn');
+      const saveBtn = document.getElementById('saveDetailsBtn');
+      const modeBadge = document.getElementById('formModeBadge');
+      const feedbackEl = document.getElementById('formFeedback');
+      const editableFields = document.querySelectorAll('.editable-field');
+      let isEditing = true;
+
+      function setEditMode(editing) {
+        isEditing = editing;
+        editableFields.forEach((el) => { el.disabled = !editing; });
+        saveBtn.disabled = !editing;
+        saveBtn.classList.toggle('opacity-50', !editing);
+        saveBtn.classList.toggle('cursor-not-allowed', !editing);
+        modeBadge.textContent = editing ? 'Editing Details' : 'Saved Record';
+        modeBadge.className = editing
+          ? 'glass-chip px-2.5 py-0.5 text-[11px] font-semibold text-[#2DB8FF]'
+          : 'glass-chip px-2.5 py-0.5 text-[11px] font-semibold text-[#34D399]';
+        editBtn.classList.toggle('hidden', editing);
+      }
+
+      function showFeedback(message, isError) {
+        feedbackEl.classList.remove('hidden', 'bg-[#34D399]/15', 'border', 'border-[#34D399]/50', 'text-[#34D399]', 'bg-[#FF6B7A]/15', 'border-[#FF6B7A]/50', 'text-[#FF6B7A]');
+        if (isError) {
+          feedbackEl.classList.add('bg-[#FF6B7A]/15', 'border', 'border-[#FF6B7A]/50', 'text-[#FF6B7A]');
+          feedbackEl.innerHTML = '<span class="material-symbols-outlined text-[16px]">error</span><span>' + message + '</span>';
+        } else {
+          feedbackEl.classList.add('bg-[#34D399]/15', 'border', 'border-[#34D399]/50', 'text-[#34D399]');
+          feedbackEl.innerHTML = '<span class="material-symbols-outlined text-[16px]">check_circle</span><span>' + message + '</span>';
+        }
+      }
+
+      editBtn.addEventListener('click', () => {
+        setEditMode(true);
+        showFeedback('Edit mode enabled. Update your household details and click Save My Details.', false);
+      });
+
+      const STORAGE_KEY = 'viora_household_record_v1';
+
+      function loadSavedRecord() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const r = JSON.parse(raw);
+          if (r.patientName !== undefined) document.getElementById('patientName').value = r.patientName;
+          if (r.patientAge !== undefined) document.getElementById('patientAge').value = r.patientAge;
+          if (r.medicalCondition !== undefined) document.getElementById('medicalCondition').value = r.medicalCondition;
+          if (r.dependencyType !== undefined) {
+            document.getElementById('dependencyType').value = r.dependencyType;
+            syncDialysisVisibility();
+          }
+          if (typeof r.patientCanWalk === 'boolean') document.getElementById('patientCanWalk').checked = r.patientCanWalk;
+          if (r.equipmentName !== undefined) document.getElementById('equipmentName').value = r.equipmentName;
+          if (r.equipmentModel !== undefined) document.getElementById('equipmentModel').value = r.equipmentModel;
+          if (r.equipmentType !== undefined) document.getElementById('equipmentType').value = r.equipmentType;
+          if (r.equipmentUnits !== undefined) document.getElementById('equipmentUnits').value = r.equipmentUnits;
+          if (r.backupPowerHours !== undefined) document.getElementById('backupPowerHours').value = r.backupPowerHours;
+          if (r.nextDialysisDue !== undefined) document.getElementById('nextDialysisDue').value = r.nextDialysisDue;
+          if (r.completeAddress !== undefined) document.getElementById('completeAddress').value = r.completeAddress;
+          if (r.floorNumber !== undefined) document.getElementById('floorNumber').value = r.floorNumber;
+          if (r.landmark !== undefined) document.getElementById('landmark').value = r.landmark;
+          if (r.liftAvailable !== undefined) document.getElementById('liftAvailable').value = r.liftAvailable;
+          if (r.latitude !== undefined) document.getElementById('latitudeInput').value = r.latitude;
+          if (r.longitude !== undefined) document.getElementById('longitudeInput').value = r.longitude;
+          if (r.contact1Name !== undefined) document.getElementById('contact1Name').value = r.contact1Name;
+          if (r.contact1Phone !== undefined) document.getElementById('contact1Phone').value = r.contact1Phone;
+          if (r.contact2Name !== undefined) document.getElementById('contact2Name').value = r.contact2Name;
+          if (r.contact2Phone !== undefined) document.getElementById('contact2Phone').value = r.contact2Phone;
+          if (r.guardianName !== undefined) document.getElementById('guardianName').value = r.guardianName;
+          if (r.guardianAge !== undefined) document.getElementById('guardianAge').value = r.guardianAge;
+          if (r.guardianSex !== undefined) document.getElementById('guardianSex').value = r.guardianSex;
+          if (r.guardianPhone !== undefined) document.getElementById('guardianPhone').value = r.guardianPhone;
+          if (r.guardianRelationship !== undefined) document.getElementById('guardianRelationship').value = r.guardianRelationship;
+          if (typeof r.responderConsent === 'boolean') document.getElementById('responderConsent').checked = r.responderConsent;
+        } catch (err) {
+          // Ignore storage access errors in sandboxed iframes
+        }
+      }
+      loadSavedRecord();
+
+      const otpModal = document.getElementById('guardianOtpModal');
+      const otpForm = document.getElementById('guardianOtpForm');
+      const otpInput = document.getElementById('otpCodeInput');
+      const otpErr = document.getElementById('otpErrorMsg');
+      const otpTargetPhoneEl = document.getElementById('otpTargetPhone');
+      const otpDemoPreviewEl = document.getElementById('otpDemoPreview');
+      let pendingPayload = null;
+      let activeOtp = '';
+
+      function sendGuardianOtp(phone) {
+        activeOtp = String(Math.floor(100000 + Math.random() * 900000));
+        otpTargetPhoneEl.textContent = phone;
+        otpDemoPreviewEl.textContent = activeOtp;
+        otpInput.value = '';
+        otpErr.classList.add('hidden');
+        otpModal.classList.remove('hidden');
+        setTimeout(() => otpInput.focus(), 50);
+      }
+
+      function closeOtpModal() {
+        otpModal.classList.add('hidden');
+        pendingPayload = null;
+      }
+
+      document.getElementById('closeOtpModalBtn').addEventListener('click', closeOtpModal);
+      document.getElementById('cancelOtpBtn').addEventListener('click', closeOtpModal);
+      document.getElementById('resendOtpBtn').addEventListener('click', () => {
+        if (!pendingPayload) return;
+        sendGuardianOtp(pendingPayload.guardianPhone);
+      });
+
+      otpForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const entered = otpInput.value.trim();
+        if (entered !== activeOtp) {
+          otpErr.textContent = 'Invalid OTP code. Please enter the 6-digit code sent to the guardian phone.';
+          otpErr.classList.remove('hidden');
+          return;
+        }
+        const saved = pendingPayload;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+        } catch (err) {
+          // Ignore storage access errors in sandboxed iframes
+        }
+        closeOtpModal();
+        setEditMode(false);
+        showFeedback('Guardian OTP verified (' + saved.guardianPhone + '). Household details saved for ' + saved.boxId + '.', false);
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const consent = document.getElementById('responderConsent').checked;
+        const patientName = document.getElementById('patientName').value.trim();
+        const address = document.getElementById('completeAddress').value.trim();
+        const contact1Phone = document.getElementById('contact1Phone').value.trim();
+        const guardianName = document.getElementById('guardianName').value.trim();
+        const guardianPhone = document.getElementById('guardianPhone').value.trim();
+
+        if (!patientName || !address || !contact1Phone || !guardianName || !guardianPhone) {
+          showFeedback('Please complete all required patient, address, contact, and guardian fields (including Guardian Contact Number) before saving.', true);
+          return;
+        }
+        if (!consent) {
+          showFeedback('Please confirm responder consent so emergency teams can access these details.', true);
+          return;
+        }
+
+        pendingPayload = {
+          boxId: document.getElementById('boxId').value.trim(),
+          patientName: patientName,
+          patientAge: document.getElementById('patientAge').value.trim(),
+          medicalCondition: document.getElementById('medicalCondition').value.trim(),
+          dependencyType: document.getElementById('dependencyType').value,
+          patientCanWalk: document.getElementById('patientCanWalk').checked,
+          equipmentName: document.getElementById('equipmentName').value.trim(),
+          equipmentModel: document.getElementById('equipmentModel').value.trim(),
+          equipmentType: document.getElementById('equipmentType').value.trim(),
+          equipmentUnits: document.getElementById('equipmentUnits').value.trim(),
+          backupPowerHours: document.getElementById('backupPowerHours').value.trim(),
+          nextDialysisDue: document.getElementById('nextDialysisDue').value,
+          completeAddress: address,
+          floorNumber: document.getElementById('floorNumber').value.trim(),
+          landmark: document.getElementById('landmark').value.trim(),
+          liftAvailable: document.getElementById('liftAvailable').value,
+          latitude: document.getElementById('latitudeInput').value.trim(),
+          longitude: document.getElementById('longitudeInput').value.trim(),
+          contact1Name: document.getElementById('contact1Name').value.trim(),
+          contact1Phone: contact1Phone,
+          contact2Name: document.getElementById('contact2Name').value.trim(),
+          contact2Phone: document.getElementById('contact2Phone').value.trim(),
+          guardianName: guardianName,
+          guardianAge: document.getElementById('guardianAge').value.trim(),
+          guardianSex: document.getElementById('guardianSex').value,
+          guardianPhone: guardianPhone,
+          guardianRelationship: document.getElementById('guardianRelationship').value.trim(),
+          responderConsent: consent,
+          requests: showingEmpty ? [] : [
+            { id: 'REQ-401', type: 'Oxygen Cylinder Resupply (OXY-11)', date: '17 Dec 2026 · 05:18 UTC', status: 'ACTIVE', update: 'Mains power offline for 25m; Harbor Dispatch unit assigned (ETA ~20 min).' },
+            { id: 'REQ-388', type: 'Backup Battery Check & Calibration', date: '14 Dec 2026 · 14:40 UTC', status: 'SCHEDULED', update: 'Field technician scheduled to inspect VIORA Box battery health on Floor 3.' },
+            { id: 'REQ-352', type: 'Emergency Contact & Address Verification', date: '02 Dec 2026 · 09:15 UTC', status: 'RESOLVED', update: 'Household GPS pin and responder contacts verified by Harbor Sector.' }
+          ]
+        };
+
+        sendGuardianOtp(guardianPhone);
+      });
+
+      // 4. Interactive Colourful Geographical Leaflet Map
+      const latInput = document.getElementById('latitudeInput');
+      const lngInput = document.getElementById('longitudeInput');
+      const initLat = parseFloat(latInput.value) || 13.0285;
+      const initLng = parseFloat(lngInput.value) || 80.2412;
+
+      const map = L.map('householdLeafletMap', {
+        center: [initLat, initLng],
+        zoom: 15,
+        zoomControl: true
+      });
+
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &mdash; Esri, Maxar, Earthstar Geographics',
+        maxZoom: 18
+      }).addTo(map);
+
+      L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18,
+        opacity: 0.85
+      }).addTo(map);
+
+      const marker = L.marker([initLat, initLng], { draggable: true }).addTo(map);
+      marker.bindPopup('<strong>BOX-014 · Household Pin</strong><br>Drag marker or click map to adjust.').openPopup();
+
+      function updateCoords(lat, lng) {
+        latInput.value = lat.toFixed(4);
+        lngInput.value = lng.toFixed(4);
+      }
+
+      map.on('click', (e) => {
+        if (!isEditing) return;
+        marker.setLatLng(e.latlng);
+        updateCoords(e.latlng.lat, e.latlng.lng);
+      });
+
+      marker.on('dragend', () => {
+        const pos = marker.getLatLng();
+        updateCoords(pos.lat, pos.lng);
+      });
+
+      function syncMarkerFromInputs() {
+        const lat = parseFloat(latInput.value);
+        const lng = parseFloat(lngInput.value);
+        if (!isNaN(lat) && !isNaN(lng)) {
+          marker.setLatLng([lat, lng]);
+          map.panTo([lat, lng]);
+        }
+      }
+      latInput.addEventListener('change', syncMarkerFromInputs);
+      lngInput.addEventListener('change', syncMarkerFromInputs);
+    })();
+  </script>
+
+
+</body></html>

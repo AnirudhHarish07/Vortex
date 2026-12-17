@@ -1,0 +1,813 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIORA — Devices &amp; Mesh Topology</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#05070A',
+        'surface-container-low': '#030507',
+        'surface-container': '#0B0F15',
+        'surface-container-high': '#131A24',
+        'on-surface': '#F8FAFC',
+        'on-surface-variant': '#94A3B8',
+        'primary': '#38BDF8',
+        'on-primary': '#082F49',
+        'primary-container': '#0C2D48',
+        'on-primary-container': '#BAE6FD',
+        'secondary': '#2DD4BF',
+        'on-secondary': '#042F2E',
+        'secondary-container': '#062C2B',
+        'on-secondary-container': '#99F6E4',
+        'outline': '#334155',
+        'outline-variant': '#1E293B',
+        'urgency-now': '#FF4D5E',
+        'on-urgency-now': '#3B0A12',
+        'urgency-now-container': '#3B0A12',
+        'on-urgency-now-container': '#FFDAD9',
+        'urgency-soon': '#F59E0B',
+        'on-urgency-soon': '#2E1B04',
+        'urgency-soon-container': '#2E1B04',
+        'on-urgency-soon-container': '#FDE68A',
+        'urgency-countdown': '#2DD4BF',
+        'on-urgency-countdown': '#042F2E',
+        'urgency-countdown-container': '#062C2B',
+        'on-urgency-countdown-container': '#99F6E4',
+        'urgency-urgent': '#A78BFA',
+        'on-urgency-urgent': '#22134A',
+        'urgency-urgent-container': '#22134A',
+        'on-urgency-urgent-container': '#EDE9FE',
+        'urgency-closed': '#64748B',
+        'on-urgency-closed': '#F8F9F9',
+        'status-online': '#34D399',
+        'on-status-online': '#022C22',
+        'status-online-container': '#062E24',
+        'on-status-online-container': '#A7F3D0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Orbitron"', 'sans-serif'],
+        'metric': ['"Orbitron"', 'sans-serif'],
+        'headline': ['"Orbitron"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '40px', letterSpacing: '1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '1px', fontWeight: '700' }],
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'metric-md': ['22px', { lineHeight: '28px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'metric-sm': ['16px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '1.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-transition': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    :root {
+      --glass-fill: rgba(10, 20, 32, 0.42);
+      --glass-stroke: rgba(255, 255, 255, 0.24);
+      --glass-sheen-top: rgba(255, 255, 255, 0.14);
+      --glass-sheen-bottom: rgba(255, 255, 255, 0.03);
+      --glass-chip-fill: rgba(10, 22, 34, 0.42);
+      --accent: #2DB8FF;
+      --accent-soft: rgba(20, 110, 170, 0.38);
+    }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background-color: #061019; color: #FFFFFF; font-family: 'Inter', sans-serif; overflow: hidden;
+    }
+    .font-orbitron { font-family: 'Orbitron', sans-serif; }
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .glass-panel:not(.absolute):not(.fixed) { position: relative; }
+    .glass-panel {
+      background: linear-gradient(135deg, var(--glass-sheen-top) 0%, var(--glass-sheen-bottom) 100%), var(--glass-fill);
+      backdrop-filter: blur(18px) saturate(145%); -webkit-backdrop-filter: blur(18px) saturate(145%);
+      border: 1px solid var(--glass-stroke); border-radius: 16px;
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 220ms ease, box-shadow 220ms ease;
+    }
+    .glass-panel::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+      background: radial-gradient(320px circle at var(--gx, 50%) var(--gy, 50%), rgba(45, 184, 255, 0.18), rgba(255, 255, 255, 0.08) 40%, transparent 72%);
+      transition: opacity 220ms ease;
+    }
+    .glass-panel:hover::after { opacity: 1; }
+    .glass-panel:hover {
+      border-color: rgba(45, 184, 255, 0.48);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.46), 0 0 22px rgba(45, 184, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    footer .glass-panel:hover { transform: translateY(-2px); }
+    .glass-chip {
+      background-color: var(--glass-chip-fill); backdrop-filter: blur(12px) saturate(140%); -webkit-backdrop-filter: blur(12px) saturate(140%);
+      border: 1px solid var(--glass-stroke); border-radius: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+    }
+    button.glass-chip:hover, a.glass-chip:hover {
+      background-color: rgba(45, 184, 255, 0.22); border-color: rgba(45, 184, 255, 0.62);
+      box-shadow: 0 0 16px rgba(45, 184, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      transform: translateY(-1px);
+    }
+    .glass-chip-active {
+      background-color: var(--accent-soft); backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%);
+      border: 1.5px solid var(--accent); border-radius: 12px;
+      box-shadow: 0 0 22px rgba(45, 184, 255, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 180ms ease;
+    }
+    .glass-chip-active:hover { box-shadow: 0 0 28px rgba(45, 184, 255, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.32); }
+    .glass-scroll::-webkit-scrollbar { width: 4px; }
+    .glass-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 9999px; }
+  </style>
+<script>(function(){try{const s=JSON.parse(sessionStorage.getItem("viora-session")||"null");if(!s||!s.access_token){location.replace("/stitch/viora_login.html");return}if(s.role==="family"&&!location.pathname.endsWith("viora_household_user_dashboard.html")){location.replace("/stitch/viora_household_user_dashboard.html")}else if(s.role!=="family"&&location.pathname.endsWith("viora_household_user_dashboard.html")){location.replace("/stitch/lifeline_command_center_template.html")}}catch{location.replace("/stitch/viora_login.html")}})();</script></head>
+<body class="antialiased selection:bg-primary selection:text-on-primary">
+  <div id="dashboard-root" class="relative w-full h-[1024px] min-h-[760px] overflow-hidden bg-surface" data-stitch-vh="h-[1024px]===h-screen">
+
+    <!-- FULL-SCREEN DARK SATELLITE / MESH BACKDROP -->
+    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full block">
+        <defs>
+          <radialGradient id="devBg" cx="55%" cy="45%" r="65%">
+            <stop offset="0%" stop-color="#0E344D"></stop>
+            <stop offset="55%" stop-color="#081C2C"></stop>
+            <stop offset="100%" stop-color="#040C14"></stop>
+          </radialGradient>
+          <radialGradient id="devGlow1" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#2DB8FF" stop-opacity="0.34"></stop>
+            <stop offset="100%" stop-color="#2DB8FF" stop-opacity="0"></stop>
+          </radialGradient>
+          <radialGradient id="devGlow2" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#2EC4D6" stop-opacity="0.28"></stop>
+            <stop offset="100%" stop-color="#2EC4D6" stop-opacity="0"></stop>
+          </radialGradient>
+          <pattern id="devGrid" width="72" height="72" patternUnits="userSpaceOnUse">
+            <path d="M 72 0 L 0 0 0 72" fill="none" stroke="#2EC4D6" stroke-opacity="0.10" stroke-width="0.8"></path>
+          </pattern>
+        </defs>
+        <rect width="1440" height="900" fill="url(#devBg)"></rect>
+        <circle cx="320" cy="240" r="360" fill="url(#devGlow1)"></circle>
+        <circle cx="1100" cy="640" r="420" fill="url(#devGlow2)"></circle>
+        <rect width="1440" height="900" fill="url(#devGrid)"></rect>
+      </svg>
+    </div>
+
+    <!-- TOP BAR -->
+    <header class="glass-panel absolute top-3 left-20 right-3 h-14 z-10 px-4 flex items-center">
+      <div class="flex items-center gap-4">
+        <span class="font-orbitron text-[22px] font-bold tracking-wider text-primary">VIORA</span>
+        <span class="text-body-sm text-on-surface-variant">High-Dependency Household Triage &amp; Rescue Dispatch</span>
+      </div>
+      <div class="flex-1"></div>
+      <div class="flex items-center gap-4">
+        <button id="topConnChip" type="button" class="glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-status-online" title="Toggle Cellular Connection">
+          <span id="topConnIcon" class="material-symbols-outlined text-[15px]" aria-hidden="true">cell_tower</span>
+          <span id="topConnText">Online via Cellular</span>
+        </button>
+        <span id="topLastSynced" class="text-body-sm text-on-surface-variant">Last synced 2 min ago</span>
+        <span class="text-body-sm font-medium text-on-surface inline-flex items-center gap-2">
+          <span class="w-7 h-7 rounded-full glass-chip inline-flex items-center justify-center text-[11px] font-semibold text-primary">HR</span>
+          <span>Hari R. · Responder</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- LEFT ICON RAIL -->
+    <nav aria-label="Command Navigation" class="glass-panel absolute top-3 left-3 bottom-3 w-14 z-10 py-3 flex flex-col items-center">
+      <a href="/stitch/lifeline_command_center_template.html" title="Triage" aria-label="Triage" class="w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">diamond</span>
+      </a>
+      <a href="/stitch/lifeline_coverage.html" title="Coverage" aria-label="Coverage" class="mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">radar</span>
+      </a>
+      <a href="/stitch/lifeline_resources.html" title="Resources" aria-label="Resources" class="mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_shipping</span>
+      </a>
+      <a href="/stitch/lifeline_devices.html" title="Devices" aria-label="Devices" aria-current="page" class="glass-chip-active mt-2 w-10 h-10 flex items-center justify-center text-primary">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">cell_tower</span>
+      </a>
+      <a href="/stitch/lifeline_history.html" title="History" aria-label="History" class="mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">history</span>
+      </a>
+      <a href="/stitch/lifeline_admin_profile.html" title="Admin Profile" aria-label="Admin Profile" class="mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+      </a>
+      <div class="flex-1"></div>
+      <a href="../lifeline-help/Help.html" title="VIORA Help" aria-label="VIORA Help" class="w-11 py-1.5 rounded-lg flex flex-col items-center justify-center gap-0.5 text-urgency-urgent hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">help</span>
+        <span class="text-[9px] font-semibold tracking-wide leading-none">Help</span>
+      </a>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="absolute top-20 left-20 right-3 bottom-24 z-10 flex flex-col gap-3">
+      <!-- Control Bar -->
+      <div class="glass-panel px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <h1 class="font-orbitron text-title-md font-bold tracking-wider text-on-surface">DEVICES</h1>
+          <span class="glass-chip px-2.5 py-1 font-orbitron text-label-md font-bold text-primary">8 NODES</span>
+          <span id="badgeOfflineCount" class="glass-chip px-2.5 py-1 font-orbitron text-label-md font-bold text-urgency-now">2 OFFLINE</span>
+          <button id="btnCellularToggle" type="button" class="glass-chip px-2.5 py-1 inline-flex items-center gap-1.5 text-label-md font-semibold text-status-online">
+            <span id="cellBtnIcon" class="material-symbols-outlined text-[14px]" aria-hidden="true">signal_cellular_alt</span>
+            <span id="cellBtnText">Cellular: ONLINE</span>
+          </button>
+          <button id="btnUplinkToggle" type="button" class="glass-chip px-2.5 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-secondary">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">router</span>
+            <span id="uplinkBtnText">GW Backhaul: READY</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5" role="group" aria-label="Filter devices">
+          <button type="button" data-dev-filter="all" class="dev-filter glass-chip-active px-2.5 py-1 text-label-md font-medium text-on-surface">All</button>
+          <button type="button" data-dev-filter="online" class="dev-filter glass-chip px-2.5 py-1 text-label-md font-medium text-on-surface hover:border-primary">Connected</button>
+          <button type="button" data-dev-filter="mesh" class="dev-filter glass-chip px-2.5 py-1 text-label-md font-medium text-on-surface hover:border-primary">Mesh route</button>
+          <button type="button" data-dev-filter="weak" class="dev-filter glass-chip px-2.5 py-1 text-label-md font-medium text-on-surface hover:border-primary">Weak</button>
+          <button type="button" data-dev-filter="offline" class="dev-filter glass-chip px-2.5 py-1 text-label-md font-medium text-on-surface hover:border-primary">Disconnected</button>
+        </div>
+      </div>
+
+      <!-- 2-Column Layout: Left Devices Table + Right Mesh Topology -->
+      <div class="flex-1 min-h-0 grid grid-cols-[57fr_43fr] gap-3">
+        <!-- Left Glass Panel: Devices Table -->
+        <section aria-label="Devices Status Table" class="glass-panel p-3 flex flex-col min-h-0">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-orbitron text-[11px] font-bold tracking-wider text-secondary">REGISTERED DEVICE MATRIX</span>
+            <span class="text-[11px] text-on-surface-variant">Click any row to trace its mesh path</span>
+          </div>
+          <div class="flex-1 overflow-auto glass-scroll">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-white/15 text-[11px] text-on-surface-variant">
+                  <th class="py-2 px-1.5 font-semibold">Box ID</th>
+                  <th class="py-2 px-1.5 font-semibold">Mode</th>
+                  <th class="py-2 px-1.5 font-semibold">Connected Through</th>
+                  <th class="py-2 px-1.5 font-semibold">Mesh Status</th>
+                  <th class="py-2 px-1.5 font-semibold">Last Comm</th>
+                  <th class="py-2 px-1.5 font-semibold">Mains</th>
+                  <th class="py-2 px-1.5 font-semibold">Box Batt</th>
+                  <th class="py-2 px-1.5 font-semibold">Signal</th>
+                </tr>
+              </thead>
+              <tbody id="devTableBody" class="divide-y divide-white/10 text-[12px]"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Right Glass Panel: MESH TOPOLOGY & ADMIN ALERT DELIVERY -->
+        <section aria-label="Mesh Topology" class="glass-panel p-3 flex flex-col gap-2 min-h-0">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h2 class="font-orbitron text-title-sm font-bold tracking-wider text-secondary">MESH TOPOLOGY</h2>
+              <span id="topoModeBadge" class="glass-chip px-2 py-0.5 text-[10px] font-bold text-secondary">1-HOP RELAY ACTIVE</span>
+            </div>
+            <button id="btnTriggerAlert" type="button" class="glass-chip px-2.5 py-1 inline-flex items-center gap-1 text-[11px] font-semibold text-urgency-urgent hover:border-urgency-urgent">
+              <span class="material-symbols-outlined text-[13px]" aria-hidden="true">emergency_share</span>
+              <span>Send Alert</span>
+            </button>
+          </div>
+
+          <!-- Interactive SVG Topology Canvas -->
+          <div class="relative flex-1 min-h-0 rounded-xl bg-[#071522]/45 border border-white/15 overflow-hidden flex flex-col">
+            <svg id="topoSvg" viewBox="0 0 540 315" class="w-full flex-1 block select-none" role="img" aria-label="Interactive mesh network topology diagram"></svg>
+
+            <!-- Status & Connection Legend -->
+            <div class="px-2.5 py-1.5 border-t border-white/10 bg-[#06121D]/60 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[10px]">
+              <span class="inline-flex items-center gap-1 text-[#34D399]"><span class="w-2 h-2 rounded-full bg-[#34D399]"></span>Connected</span>
+              <span class="inline-flex items-center gap-1 text-[#2EC4D6]"><span class="w-2 h-2 rounded-full bg-[#2EC4D6]"></span>Active Relay</span>
+              <span class="inline-flex items-center gap-1 text-[#FFB833]"><span class="w-2 h-2 rounded-full bg-[#FFB833]"></span>Weak Link</span>
+              <span class="inline-flex items-center gap-1 text-[#FF4D5E]"><span class="w-2 h-2 rounded-full bg-[#FF4D5E]"></span>Disconnected</span>
+              <span class="inline-flex items-center gap-1 text-[#C09BFF]"><span class="w-2 h-2 rounded-full bg-[#C09BFF]"></span>Alert Pending</span>
+            </div>
+          </div>
+
+          <!-- Admin Alert Delivery & Selected Path Inspector -->
+          <div class="glass-chip p-2.5 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-orbitron text-[10px] font-bold tracking-wider text-secondary">ADMIN ALERT DELIVERY FLOW</span>
+              <span id="alertStatusPill" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/40">Delivered</span>
+            </div>
+            <!-- 4-Stage Visual Flow -->
+            <div id="alertFlowSteps" class="flex items-center gap-1 text-[10px] font-medium overflow-hidden"></div>
+            <!-- Metadata Row -->
+            <div class="grid grid-cols-3 gap-2 pt-1 border-t border-white/10 text-[11px]">
+              <div class="truncate"><span class="text-on-surface-variant">Origin:</span> <strong id="flowOrigin" class="font-orbitron text-primary">BOX-019</strong></div>
+              <div class="truncate"><span class="text-on-surface-variant">Relayed by:</span> <strong id="flowRelay" class="text-secondary">BOX-021</strong></div>
+              <div class="truncate text-right"><span class="text-on-surface-variant">Last comm:</span> <strong id="flowLastComm" class="text-on-surface">12 min ago</strong></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- BOTTOM STAT ROW -->
+    <footer class="absolute bottom-3 left-20 right-3 h-[72px] z-10 grid grid-cols-4 gap-2">
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">Connected</span>
+          <span id="statOnline" class="font-orbitron text-[24px] font-bold text-status-online leading-tight">6</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-status-online" aria-hidden="true">cloud_done</span>
+      </div>
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">Disconnected</span>
+          <span id="statOffline" class="font-orbitron text-[24px] font-bold text-urgency-now leading-tight">2</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-urgency-now" aria-hidden="true">cloud_off</span>
+      </div>
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">On Mesh Relay</span>
+          <span id="statMesh" class="font-orbitron text-[24px] font-bold text-secondary leading-tight">2</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-secondary" aria-hidden="true">hub</span>
+      </div>
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">Alert Queue</span>
+          <span id="statAlerts" class="font-orbitron text-[24px] font-bold text-urgency-urgent leading-tight">0</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-urgency-urgent" aria-hidden="true">notifications_active</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const COLORS = {
+        connected: '#34D399',   // Green: Connected and communicating
+        relay: '#2EC4D6',       // Cyan: Active mesh relay
+        weak: '#FFB833',        // Amber: Weak connection or unstable link
+        disconnected: '#FF4D5E',// Red: Disconnected / no communication
+        pending: '#C09BFF'      // Purple: Alert awaiting delivery
+      };
+
+      // Deterministic node positions in viewBox 0 0 540 315
+      const NODES_META = {
+        GW:        { x: 270, y: 40,  label: 'CLOUD GW / ADMIN' },
+        'BOX-014': { x: 115, y: 125, name: 'Elena Vance' },
+        'BOX-007': { x: 215, y: 135, name: 'Marcus Thorne' },
+        'BOX-021': { x: 345, y: 125, name: 'Sora Takahashi' },
+        'BOX-024': { x: 445, y: 130, name: 'Meera Nair' },
+        'BOX-003': { x: 135, y: 235, name: 'David Kowalski' },
+        'BOX-019': { x: 345, y: 245, name: 'Unregistered' },
+        'BOX-028': { x: 55,  y: 255, name: 'Arthur Pendelton' },
+        'BOX-031': { x: 455, y: 250, name: 'Priya Menon' }
+      };
+
+      const BASE_DEVICES = [
+        { id: 'BOX-014', cellCapable: true,  meshRelayCapable: true,  meshParentOnline: null,      meshParentOffline: 'BOX-021', checkin: '2 min ago',  mains: 'OFF · 25m', boxBatt: 70, signalCell: '-72 dBm', signalMesh: '-76 dBm', weak: false, disconnected: false },
+        { id: 'BOX-007', cellCapable: true,  meshRelayCapable: false, meshParentOnline: null,      meshParentOffline: 'BOX-014', checkin: '1 min ago',  mains: 'OFF · 42m', boxBatt: 54, signalCell: '-68 dBm', signalMesh: '-79 dBm', weak: false, disconnected: false },
+        { id: 'BOX-021', cellCapable: true,  meshRelayCapable: true,  meshParentOnline: null,      meshParentOffline: null,      checkin: '3 min ago',  mains: 'OFF · 18m', boxBatt: 82, signalCell: '-81 dBm', signalMesh: '-70 dBm', weak: false, disconnected: false, isGatewayCapable: true },
+        { id: 'BOX-024', cellCapable: true,  meshRelayCapable: true,  meshParentOnline: null,      meshParentOffline: 'BOX-021', checkin: '3 min ago',  mains: 'ON',        boxBatt: 96, signalCell: '-65 dBm', signalMesh: '-73 dBm', weak: false, disconnected: false },
+        { id: 'BOX-003', cellCapable: true,  meshRelayCapable: false, meshParentOnline: null,      meshParentOffline: 'BOX-014', checkin: '4 min ago',  mains: 'OFF · 12m', boxBatt: 90, signalCell: '-74 dBm', signalMesh: '-86 dBm', weak: false, disconnected: false },
+        { id: 'BOX-019', cellCapable: false, meshRelayCapable: false, meshParentOnline: 'BOX-021', meshParentOffline: 'BOX-021', checkin: '12 min ago', mains: 'OFF · 31m', boxBatt: 38, signalCell: 'No Cell', signalMesh: '-92 dBm', weak: true,  disconnected: false },
+        { id: 'BOX-028', cellCapable: false, meshRelayCapable: false, meshParentOnline: null,      meshParentOffline: null,      checkin: '22 min ago', mains: 'OFF · 55m', boxBatt: 18, signalCell: 'No signal', signalMesh: 'No signal', weak: false, disconnected: true },
+        { id: 'BOX-031', cellCapable: false, meshRelayCapable: false, meshParentOnline: null,      meshParentOffline: null,      checkin: '16 min ago', mains: 'ON',        boxBatt: 64, signalCell: 'No signal', signalMesh: 'No signal', weak: false, disconnected: true }
+      ];
+
+      let cellularOnline = true;
+      let gatewayBackhaulReady = true;
+      let filter = 'all';
+      let selectedId = 'BOX-019';
+      let alertOriginId = 'BOX-019';
+      let alertStage = 'Delivered'; // Sending | Relayed | Delivered | Pending
+
+      function computeState() {
+        // Determine effective mode, parent, and path for every device
+        const byId = {};
+        BASE_DEVICES.forEach(d => {
+          byId[d.id] = { ...d, relayClients: 0 };
+        });
+
+        Object.values(byId).forEach(d => {
+          if (d.disconnected) {
+            d.mode = cellularOnline && d.cellCapable ? 'Cellular' : 'Mesh';
+            d.parent = null;
+            d.connectedThrough = 'None';
+            d.meshStatus = 'Disconnected';
+            d.signal = 'No signal';
+            d.stateKey = 'disconnected';
+            d.hasBackhaul = false;
+            return;
+          }
+
+          if (cellularOnline && d.cellCapable) {
+            d.mode = 'Cellular';
+            d.parent = 'GW';
+            d.connectedThrough = 'Direct';
+            d.meshStatus = d.weak ? 'Weak' : 'Connected';
+            d.signal = d.signalCell;
+            d.stateKey = d.weak ? 'weak' : 'connected';
+            d.hasBackhaul = gatewayBackhaulReady;
+          } else {
+            // Cellular is offline (or device is mesh-only)
+            d.mode = 'Mesh';
+            const p = cellularOnline ? d.meshParentOnline : d.meshParentOffline;
+            if (p === null) {
+              // Direct mesh-gateway backhaul device (BOX-021)
+              d.parent = gatewayBackhaulReady ? 'GW' : null;
+              d.connectedThrough = gatewayBackhaulReady ? 'Direct (LoRa GW)' : 'No Uplink';
+              d.meshStatus = gatewayBackhaulReady ? 'Connected' : 'Weak';
+              d.signal = d.signalMesh;
+              d.stateKey = gatewayBackhaulReady ? 'connected' : 'weak';
+              d.hasBackhaul = gatewayBackhaulReady;
+            } else {
+              d.parent = p;
+              d.connectedThrough = `via ${p}`;
+              d.meshStatus = d.weak ? 'Weak' : 'Connected';
+              d.signal = d.signalMesh;
+              d.stateKey = d.weak ? 'weak' : 'connected';
+            }
+          }
+        });
+
+        // Count relay clients & resolve full hop paths
+        Object.values(byId).forEach(d => {
+          if (d.parent && d.parent !== 'GW' && byId[d.parent]) {
+            byId[d.parent].relayClients += 1;
+          }
+        });
+
+        Object.values(byId).forEach(d => {
+          const path = [d.id];
+          let curr = d;
+          let guard = 0;
+          let reachesGw = false;
+          while (curr && guard < 6) {
+            guard++;
+            if (curr.parent === 'GW') {
+              path.push('GW');
+              reachesGw = gatewayBackhaulReady;
+              break;
+            } else if (curr.parent && byId[curr.parent]) {
+              path.push(curr.parent);
+              curr = byId[curr.parent];
+            } else {
+              break;
+            }
+          }
+          d.path = path;
+          d.reachesGw = reachesGw && !d.disconnected;
+          if (!d.disconnected && d.relayClients > 0) {
+            d.stateKey = 'relay';
+          }
+          if (!d.disconnected && !d.reachesGw && !gatewayBackhaulReady) {
+            d.meshStatus = d.relayClients > 0 ? 'Connected' : (d.weak ? 'Weak' : 'Connected');
+          }
+        });
+
+        return byId;
+      }
+
+      function battBar(pct) {
+        const color = pct <= 25 ? 'bg-urgency-now' : pct <= 50 ? 'bg-urgency-soon' : 'bg-status-online';
+        return `
+          <div class="inline-flex items-center gap-1">
+            <div class="w-8 h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full ${color}" style="width:${pct}%"></div></div>
+            <span class="tabular-nums text-[11px]">${pct}%</span>
+          </div>
+        `;
+      }
+
+      function renderAll() {
+        const stateMap = computeState();
+        const devices = BASE_DEVICES.map(b => stateMap[b.id]);
+
+        // Update top bar & control bar cellular state
+        const topChip = document.getElementById('topConnChip');
+        const topIcon = document.getElementById('topConnIcon');
+        const topText = document.getElementById('topConnText');
+        const cellBtn = document.getElementById('btnCellularToggle');
+        const cellText = document.getElementById('cellBtnText');
+        const cellIcon = document.getElementById('cellBtnIcon');
+        const uplinkText = document.getElementById('uplinkBtnText');
+        const topoBadge = document.getElementById('topoModeBadge');
+
+        if (cellularOnline) {
+          topChip.className = 'glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-status-online';
+          topIcon.textContent = 'cell_tower';
+          topText.textContent = 'Online via Cellular';
+          cellBtn.className = 'glass-chip px-2.5 py-1 inline-flex items-center gap-1.5 text-label-md font-semibold text-status-online';
+          cellIcon.textContent = 'signal_cellular_alt';
+          cellText.textContent = 'Cellular: ONLINE';
+          topoBadge.textContent = gatewayBackhaulReady ? '1-HOP RELAY ACTIVE' : 'BACKHAUL OFFLINE';
+          topoBadge.className = 'glass-chip px-2 py-0.5 text-[10px] font-bold text-secondary';
+        } else {
+          topChip.className = 'glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-label-md font-bold text-urgency-now border-urgency-now/60';
+          topIcon.textContent = 'signal_cellular_off';
+          topText.textContent = 'CELLULAR OFFLINE · MESH';
+          cellBtn.className = 'glass-chip px-2.5 py-1 inline-flex items-center gap-1.5 text-label-md font-bold text-urgency-now border-urgency-now/60';
+          cellIcon.textContent = 'signal_cellular_off';
+          cellText.textContent = 'Cellular: OFFLINE';
+          topoBadge.textContent = gatewayBackhaulReady ? 'MESH FAILOVER · 2-HOP' : 'MESH ONLY · NO UPLINK';
+          topoBadge.className = 'glass-chip px-2 py-0.5 text-[10px] font-bold text-[#2EC4D6] border-[#2EC4D6]/50';
+        }
+        uplinkText.textContent = gatewayBackhaulReady ? 'GW Backhaul: READY' : 'GW Backhaul: NONE';
+
+        // Stats
+        const connectedCount = devices.filter(d => !d.disconnected).length;
+        const disconnectedCount = devices.filter(d => d.disconnected).length;
+        const meshCount = devices.filter(d => !d.disconnected && d.mode === 'Mesh').length;
+        const alertDev = stateMap[alertOriginId];
+        const alertDelivered = alertDev && alertDev.reachesGw;
+        document.getElementById('statOnline').textContent = String(connectedCount);
+        document.getElementById('statOffline').textContent = String(disconnectedCount);
+        document.getElementById('statMesh').textContent = String(meshCount);
+        document.getElementById('statAlerts').textContent = alertDelivered ? '0' : '1';
+        document.getElementById('badgeOfflineCount').textContent = `${disconnectedCount} OFFLINE`;
+
+        // Filter & render table
+        const filtered = devices.filter(d => {
+          if (filter === 'online') return !d.disconnected;
+          if (filter === 'offline') return d.disconnected;
+          if (filter === 'mesh') return d.mode === 'Mesh' && !d.disconnected;
+          if (filter === 'weak') return d.weak;
+          return true;
+        });
+
+        const tbody = document.getElementById('devTableBody');
+        tbody.innerHTML = filtered.map(d => {
+          const isSel = d.id === selectedId;
+          const rowCls = isSel ? 'bg-primary/20 border-l-2 border-primary' : 'hover:bg-white/5';
+          const modeCls = d.mode === 'Mesh' ? 'text-[#2EC4D6] font-semibold' : 'text-secondary font-medium';
+          const statusColor = COLORS[d.stateKey];
+          const mainsCls = d.mains.startsWith('OFF') ? 'text-urgency-now font-semibold' : 'text-status-online';
+          const relayTag = d.relayClients > 0 ? `<span class="ml-1 px-1.5 py-0.2 rounded bg-[#2EC4D6]/20 text-[#2EC4D6] text-[10px]">Relay (${d.relayClients})</span>` : '';
+
+          return `
+            <tr data-row-id="${d.id}" class="${rowCls} cursor-pointer transition-colors">
+              <td class="py-2 px-1.5 font-orbitron text-[11px] font-bold text-primary whitespace-nowrap">${d.id}</td>
+              <td class="py-2 px-1.5 ${modeCls}">${d.mode}</td>
+              <td class="py-2 px-1.5 text-on-surface whitespace-nowrap">${d.connectedThrough}${relayTag}</td>
+              <td class="py-2 px-1.5 whitespace-nowrap">
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold" style="color:${statusColor}">
+                  <span class="w-1.5 h-1.5 rounded-full" style="background:${statusColor}"></span>
+                  ${d.meshStatus}
+                </span>
+              </td>
+              <td class="py-2 px-1.5 text-on-surface-variant whitespace-nowrap">${d.checkin}</td>
+              <td class="py-2 px-1.5 ${mainsCls} whitespace-nowrap">${d.mains}</td>
+              <td class="py-2 px-1.5">${battBar(d.boxBatt)}</td>
+              <td class="py-2 px-1.5 text-on-surface-variant whitespace-nowrap">${d.signal}</td>
+            </tr>
+          `;
+        }).join('');
+
+        document.querySelectorAll('[data-row-id]').forEach(tr => {
+          tr.addEventListener('click', () => {
+            selectedId = tr.dataset.rowId;
+            alertOriginId = selectedId;
+            renderAll();
+          });
+        });
+
+        renderTopology(stateMap, devices);
+        renderAlertFlow(stateMap);
+      }
+
+      function renderTopology(stateMap, devices) {
+        const svg = document.getElementById('topoSvg');
+        const selDev = stateMap[selectedId];
+        const selPath = selDev ? selDev.path : [];
+        const selIsRelay = selDev && selDev.relayClients > 0;
+
+        // Build SVG edges
+        let edgesHtml = '';
+        devices.forEach(d => {
+          const p1 = NODES_META[d.id];
+          if (d.disconnected) {
+            // Dashed red disconnected indicator toward GW/nearest
+            const target = NODES_META[d.id === 'BOX-028' ? 'BOX-003' : 'BOX-024'];
+            edgesHtml += `<line x1="${p1.x}" y1="${p1.y}" x2="${target.x}" y2="${target.y}" stroke="${COLORS.disconnected}" stroke-width="1.5" stroke-dasharray="4 4" stroke-opacity="0.55" />`;
+            return;
+          }
+          if (!d.parent) return;
+          const p2 = NODES_META[d.parent];
+          const isPathEdge = selPath.includes(d.id) && selPath.includes(d.parent);
+          const isRelayChildEdge = selIsRelay && d.parent === selectedId;
+
+          let stroke = d.mode === 'Mesh' ? COLORS.relay : COLORS.connected;
+          if (d.weak) stroke = COLORS.weak;
+          if (isPathEdge && !selDev.reachesGw && d.id === alertOriginId) stroke = COLORS.pending;
+
+          const dash = d.mode === 'Mesh' ? 'stroke-dasharray="6 4"' : '';
+          const width = (isPathEdge || isRelayChildEdge) ? '3' : '1.6';
+          const opacity = (isPathEdge || isRelayChildEdge) ? '1' : '0.55';
+
+          edgesHtml += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${stroke}" stroke-width="${width}" stroke-opacity="${opacity}" ${dash} />`;
+
+          // Hop label on active mesh path or relay link
+          if (d.mode === 'Mesh' && (isPathEdge || d.id === 'BOX-019')) {
+            const mx = (p1.x + p2.x) / 2;
+            const my = (p1.y + p2.y) / 2;
+            edgesHtml += `
+              <rect x="${mx - 34}" y="${my - 9}" width="68" height="17" rx="6" fill="#071522" stroke="${stroke}" stroke-opacity="0.7" />
+              <text x="${mx}" y="${my + 3}" text-anchor="middle" fill="${stroke}" font-size="9" font-weight="600" font-family="Inter, sans-serif">via ${d.parent}</text>
+            `;
+          }
+        });
+
+        // Gateway / Admin Node
+        const gw = NODES_META.GW;
+        const gwColor = gatewayBackhaulReady ? COLORS.connected : COLORS.disconnected;
+        let nodesHtml = `
+          <g transform="translate(${gw.x}, ${gw.y})">
+            <rect x="-78" y="-18" width="156" height="34" rx="12" fill="#0D283E" stroke="${gwColor}" stroke-width="1.8" />
+            <text x="0" y="3" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="Orbitron, sans-serif">CLOUD GW / ADMIN</text>
+          </g>
+        `;
+
+        // Device Nodes
+        devices.forEach(d => {
+          const pos = NODES_META[d.id];
+          const isSelected = d.id === selectedId;
+          const isRelayDependent = selIsRelay && d.parent === selectedId;
+          const isInSelPath = selPath.includes(d.id);
+
+          let ringColor = COLORS[d.stateKey];
+          if (d.id === alertOriginId && !d.reachesGw) {
+            ringColor = COLORS.pending; // Purple: Alert awaiting delivery
+          }
+
+          const radius = isSelected ? 24 : 21;
+          const halo = (isSelected || isInSelPath || isRelayDependent)
+            ? `<circle r="${radius + 5}" fill="none" stroke="${isSelected ? '#2DB8FF' : ringColor}" stroke-width="1.5" stroke-opacity="0.7" />`
+            : '';
+
+          const relayBadge = d.relayClients > 0
+            ? `<g transform="translate(18, -18)">
+                 <circle r="9" fill="#2EC4D6" stroke="#071522" stroke-width="1.5" />
+                 <text y="3.5" text-anchor="middle" fill="#06121C" font-size="9" font-weight="800" font-family="Inter, sans-serif">${d.relayClients}</text>
+               </g>`
+            : '';
+
+          const subLabel = d.disconnected
+            ? 'Disconnected'
+            : d.relayClients > 0
+              ? `Relay (${d.relayClients})`
+              : d.mode;
+
+          nodesHtml += `
+            <g data-node-id="${d.id}" transform="translate(${pos.x}, ${pos.y})" style="cursor:pointer;">
+              ${halo}
+              <circle r="${radius}" fill="#0A2033" stroke="${ringColor}" stroke-width="${isSelected ? 2.8 : 2}" ${d.disconnected ? 'stroke-dasharray="4 3"' : ''} />
+              <text y="3" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700" font-family="Orbitron, sans-serif">${d.id}</text>
+              <text y="${radius + 13}" text-anchor="middle" fill="${ringColor}" font-size="9.5" font-weight="600" font-family="Inter, sans-serif">${subLabel}</text>
+              ${relayBadge}
+            </g>
+          `;
+        });
+
+        svg.innerHTML = edgesHtml + nodesHtml;
+
+        svg.querySelectorAll('[data-node-id]').forEach(el => {
+          el.addEventListener('click', () => {
+            selectedId = el.dataset.nodeId;
+            alertOriginId = selectedId;
+            renderAll();
+          });
+        });
+      }
+
+      function renderAlertFlow(stateMap) {
+        const d = stateMap[alertOriginId] || stateMap['BOX-019'];
+        const flowEl = document.getElementById('alertFlowSteps');
+        const pillEl = document.getElementById('alertStatusPill');
+
+        const relays = d.path.filter(p => p !== d.id && p !== 'GW');
+        const relayText = relays.length > 0 ? relays.join(' → ') : (d.reachesGw ? 'Direct' : 'None');
+
+        let statusText = 'Delivered';
+        let statusColor = COLORS.connected;
+        if (d.disconnected || !d.reachesGw) {
+          statusText = 'Pending — awaiting uplink';
+          statusColor = COLORS.pending;
+        } else if (alertStage === 'Sending') {
+          statusText = 'Sending';
+          statusColor = COLORS.weak;
+        } else if (alertStage === 'Relayed') {
+          statusText = 'Relayed';
+          statusColor = COLORS.relay;
+        }
+
+        pillEl.textContent = statusText;
+        pillEl.style.color = statusColor;
+        pillEl.style.borderColor = statusColor;
+        pillEl.style.backgroundColor = 'rgba(10, 22, 34, 0.55)';
+
+        document.getElementById('flowOrigin').textContent = d.id;
+        document.getElementById('flowRelay').textContent = relayText;
+        document.getElementById('flowLastComm').textContent = d.checkin;
+
+        const steps = [
+          { label: d.id, active: true, color: COLORS.relay },
+          { label: relays.length ? `Relay: ${relays[0]}` : 'Direct Link', active: !d.disconnected, color: relays.length ? COLORS.relay : COLORS.connected },
+          { label: 'Gateway', active: d.reachesGw, color: d.reachesGw ? COLORS.connected : COLORS.pending },
+          { label: 'Admin', active: d.reachesGw && statusText === 'Delivered', color: d.reachesGw ? COLORS.connected : COLORS.pending }
+        ];
+
+        flowEl.innerHTML = steps.map((s, idx) => `
+          <span class="px-2 py-0.5 rounded-md border truncate"
+            style="border-color:${s.active ? s.color : 'rgba(255,255,255,0.16)'}; color:${s.active ? '#FFFFFF' : 'rgba(255,255,255,0.45)'}; background:${s.active ? 'rgba(255,255,255,0.08)' : 'transparent'};">
+            ${s.label}
+          </span>
+          ${idx < steps.length - 1 ? '<span class="text-on-surface-variant">→</span>' : ''}
+        `).join('');
+      }
+
+      // Event Listeners
+      function toggleCellular() {
+        cellularOnline = !cellularOnline;
+        renderAll();
+      }
+      document.getElementById('topConnChip').addEventListener('click', toggleCellular);
+      document.getElementById('btnCellularToggle').addEventListener('click', toggleCellular);
+
+      document.getElementById('btnUplinkToggle').addEventListener('click', () => {
+        gatewayBackhaulReady = !gatewayBackhaulReady;
+        renderAll();
+      });
+
+      document.getElementById('btnTriggerAlert').addEventListener('click', () => {
+        const order = ['Sending', 'Relayed', 'Delivered'];
+        const nextIdx = (order.indexOf(alertStage) + 1) % order.length;
+        alertStage = order[nextIdx];
+        renderAll();
+      });
+
+      document.querySelectorAll('.dev-filter').forEach(btn => {
+        btn.addEventListener('click', () => {
+          filter = btn.dataset.devFilter;
+          document.querySelectorAll('.dev-filter').forEach(b => {
+            b.className = b.dataset.devFilter === filter
+              ? 'dev-filter glass-chip-active px-2.5 py-1 text-label-md font-medium text-on-surface'
+              : 'dev-filter glass-chip px-2.5 py-1 text-label-md font-medium text-on-surface hover:border-primary';
+          });
+          renderAll();
+        });
+      });
+
+      renderAll();
+    })();
+
+    document.addEventListener('pointermove', (e) => {
+      const panel = e.target.closest('.glass-panel');
+      if (!panel) return;
+      const rect = panel.getBoundingClientRect();
+      panel.style.setProperty('--gx', `${e.clientX - rect.left}px`);
+      panel.style.setProperty('--gy', `${e.clientY - rect.top}px`);
+    });
+  </script>
+
+
+</body></html>

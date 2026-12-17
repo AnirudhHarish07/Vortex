@@ -1,0 +1,407 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIORA — Sign In</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#05070A',
+        'surface-container-low': '#030507',
+        'surface-container': '#0B0F15',
+        'surface-container-high': '#131A24',
+        'on-surface': '#F8FAFC',
+        'on-surface-variant': '#94A3B8',
+        'primary': '#38BDF8',
+        'on-primary': '#082F49',
+        'primary-container': '#0C2D48',
+        'on-primary-container': '#BAE6FD',
+        'secondary': '#2DD4BF',
+        'on-secondary': '#042F2E',
+        'secondary-container': '#062C2B',
+        'on-secondary-container': '#99F6E4',
+        'outline': '#334155',
+        'outline-variant': '#1E293B',
+        'urgency-now': '#FF4D5E',
+        'on-urgency-now': '#3B0A12',
+        'urgency-now-container': '#3B0A12',
+        'on-urgency-now-container': '#FFDAD9',
+        'urgency-soon': '#F59E0B',
+        'on-urgency-soon': '#2E1B04',
+        'urgency-soon-container': '#2E1B04',
+        'on-urgency-soon-container': '#FDE68A',
+        'urgency-countdown': '#2DD4BF',
+        'on-urgency-countdown': '#042F2E',
+        'urgency-countdown-container': '#062C2B',
+        'on-urgency-countdown-container': '#99F6E4',
+        'urgency-urgent': '#A78BFA',
+        'on-urgency-urgent': '#22134A',
+        'urgency-urgent-container': '#22134A',
+        'on-urgency-urgent-container': '#EDE9FE',
+        'urgency-closed': '#64748B',
+        'on-urgency-closed': '#F8F9F9',
+        'status-online': '#34D399',
+        'on-status-online': '#022C22',
+        'status-online-container': '#062E24',
+        'on-status-online-container': '#A7F3D0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Orbitron"', 'sans-serif'],
+        'metric': ['"Orbitron"', 'sans-serif'],
+        'headline': ['"Orbitron"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '40px', letterSpacing: '1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '1px', fontWeight: '700' }],
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'metric-md': ['22px', { lineHeight: '28px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'metric-sm': ['16px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '1.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-transition': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    :root {
+      --glass-fill: rgba(10, 20, 32, 0.44);
+      --glass-stroke: rgba(255, 255, 255, 0.24);
+      --glass-sheen-top: rgba(255, 255, 255, 0.14);
+      --glass-sheen-bottom: rgba(255, 255, 255, 0.03);
+      --glass-chip-fill: rgba(10, 22, 34, 0.45);
+      --accent: #2DB8FF;
+      --accent-soft: rgba(20, 110, 170, 0.40);
+    }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background-color: #061019; color: #FFFFFF; font-family: 'Inter', sans-serif;
+    }
+    .font-orbitron { font-family: 'Orbitron', sans-serif; }
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .glass-panel {
+      position: relative;
+      background: linear-gradient(135deg, var(--glass-sheen-top) 0%, var(--glass-sheen-bottom) 100%), var(--glass-fill);
+      backdrop-filter: blur(20px) saturate(145%); -webkit-backdrop-filter: blur(20px) saturate(145%);
+      border: 1px solid var(--glass-stroke); border-radius: 18px;
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+    .glass-chip {
+      background-color: var(--glass-chip-fill); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-stroke); border-radius: 12px;
+      transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+    }
+    button.glass-chip:hover, a.glass-chip:hover {
+      background-color: rgba(45, 184, 255, 0.20); border-color: rgba(45, 184, 255, 0.62);
+      box-shadow: 0 0 16px rgba(45, 184, 255, 0.24);
+    }
+    .glass-chip-active {
+      background-color: var(--accent-soft); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1.5px solid var(--accent); border-radius: 12px;
+      box-shadow: 0 0 22px rgba(45, 184, 255, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+    input.glass-input {
+      background-color: rgba(8, 18, 28, 0.56) !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      color: #FFFFFF !important;
+      border-radius: 12px;
+    }
+    input.glass-input:focus {
+      border-color: #2DB8FF !important;
+      box-shadow: 0 0 0 2px rgba(45, 184, 255, 0.25) !important;
+      outline: none !important;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="antialiased selection:bg-primary selection:text-on-primary">
+  <div class="relative min-h-[1024px] w-full overflow-x-hidden flex flex-col items-center justify-center p-4 sm:p-6" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- DARK NAVY + TEAL/BLUE GLOW BACKDROP -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+      <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full block">
+        <defs>
+          <radialGradient id="loginBg" cx="50%" cy="45%" r="65%">
+            <stop offset="0%" stop-color="#0E344D"></stop>
+            <stop offset="55%" stop-color="#081C2C"></stop>
+            <stop offset="100%" stop-color="#040C14"></stop>
+          </radialGradient>
+          <radialGradient id="loginGlow1" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#2DB8FF" stop-opacity="0.34"></stop>
+            <stop offset="100%" stop-color="#2DB8FF" stop-opacity="0"></stop>
+          </radialGradient>
+          <radialGradient id="loginGlow2" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#2EC4D6" stop-opacity="0.28"></stop>
+            <stop offset="100%" stop-color="#2EC4D6" stop-opacity="0"></stop>
+          </radialGradient>
+          <pattern id="loginGrid" width="72" height="72" patternUnits="userSpaceOnUse">
+            <path d="M 72 0 L 0 0 0 72" fill="none" stroke="#2EC4D6" stroke-opacity="0.10" stroke-width="0.8"></path>
+          </pattern>
+        </defs>
+        <rect width="1440" height="900" fill="url(#loginBg)"></rect>
+        <circle cx="340" cy="220" r="380" fill="url(#loginGlow1)"></circle>
+        <circle cx="1120" cy="680" r="420" fill="url(#loginGlow2)"></circle>
+        <rect width="1440" height="900" fill="url(#loginGrid)"></rect>
+      </svg>
+    </div>
+
+    <!-- MAIN AUTH CARD -->
+    <main class="relative z-10 w-full max-w-[460px] glass-panel p-6 sm:p-8 flex flex-col gap-5">
+
+      <!-- VIORA BRANDING -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl glass-chip-active flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">diamond</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-orbitron text-[20px] font-bold tracking-wider text-primary leading-none">VIORA</span>
+            <span class="text-[10px] tracking-wide text-secondary mt-1">VIORA Emergency Network</span>
+          </div>
+        </div>
+        <span class="glass-chip px-2.5 py-1 inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#34D399]">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#34D399]"></span>
+          <span>Mesh Ready</span>
+        </span>
+      </div>
+
+      <!-- HEADING -->
+      <div>
+        <h1 class="font-orbitron text-[24px] font-bold tracking-wide text-on-surface">Welcome Back</h1>
+        <p class="text-[13px] text-on-surface-variant mt-1">Sign in to your VIORA account.</p>
+      </div>
+
+      <!-- ROLE SELECTION -->
+      <div class="flex flex-col gap-1.5">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-secondary">Select Account Role</span>
+        <div class="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Account Role">
+          <button id="roleAdminBtn" type="button" role="radio" aria-checked="true" class="glass-chip-active p-3 flex items-center gap-2.5 text-left transition-all">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">admin_panel_settings</span>
+            <div class="flex flex-col">
+              <span class="text-[13px] font-bold text-on-surface">Admin</span>
+              <span class="text-[10px] text-on-surface-variant">Dispatch &amp; Triage</span>
+            </div>
+          </button>
+          <button id="roleHouseholdBtn" type="button" role="radio" aria-checked="false" class="glass-chip p-3 flex items-center gap-2.5 text-left transition-all">
+            <span class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">home_health</span>
+            <div class="flex flex-col">
+              <span class="text-[13px] font-bold text-on-surface">Household User</span>
+              <span class="text-[10px] text-on-surface-variant">Resident Portal</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- AUTH CONTEXT NOTICE -->
+      <div id="roleNotice" class="glass-chip px-3 py-2 flex items-start gap-2 text-[11px] text-secondary">
+        <span class="material-symbols-outlined text-[15px] text-primary shrink-0 mt-0.5" aria-hidden="true">verified_user</span>
+        <span id="roleNoticeText">Admin access requires assigned system credentials. Public admin registration is disabled.</span>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm" class="flex flex-col gap-3.5" novalidate>
+        <div class="flex flex-col gap-1">
+          <label for="loginIdentity" class="text-[12px] font-medium text-on-surface-variant">Username / Email</label>
+          <div class="relative">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">person</span>
+            <input id="loginIdentity" type="text" required placeholder="hari.r@lifeline-dispatch.org" class="glass-input w-full h-10 pl-10 pr-3 text-[13px] placeholder:text-on-surface-variant/60">
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="loginPassword" class="text-[12px] font-medium text-on-surface-variant">Password</label>
+          <div class="relative">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">lock</span>
+            <input id="loginPassword" type="password" required placeholder="Enter your password" class="glass-input w-full h-10 pl-10 pr-10 text-[13px] placeholder:text-on-surface-variant/60">
+            <button id="togglePwdBtn" type="button" aria-label="Show password" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary p-1">
+              <span id="togglePwdIcon" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Remember Me + Forgot Password -->
+        <div class="flex items-center justify-between text-[12px]">
+          <label class="inline-flex items-center gap-2 cursor-pointer text-on-surface-variant hover:text-on-surface">
+            <input id="rememberMe" type="checkbox" class="rounded bg-white/10 border-white/30 text-primary focus:ring-primary">
+            <span>Remember Me</span>
+          </label>
+          <a id="forgotPwdBtn" href="../viora-forgot-password/ForgotPassword.html" class="text-primary hover:underline font-medium">Forgot Password?</a>
+        </div>
+
+        <!-- Validation / Info Banner -->
+        <div id="loginFeedback" hidden class="glass-chip px-3 py-2 text-[11px] font-medium"></div>
+
+        <!-- LOGIN BUTTON -->
+        <button type="submit" class="w-full h-11 rounded-xl bg-primary/25 border border-primary text-white font-orbitron text-[13px] font-bold tracking-wider shadow-[0_0_20px_rgba(45,184,255,0.3)] hover:bg-primary/40 hover:shadow-[0_0_26px_rgba(45,184,255,0.48)] transition-all inline-flex items-center justify-center gap-2">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
+          <span id="loginBtnLabel">LOGIN AS ADMIN</span>
+        </button>
+      </form>
+
+      <!-- HOUSEHOLD CREATE ACCOUNT LINK / ADMIN PROVISIONING NOTE -->
+      <div id="signupFooter" class="pt-3 border-t border-white/15 text-center text-[12px] text-on-surface-variant">
+        <span id="adminFooterNote">Admin accounts are provisioned by the System Administrator.</span>
+        <div id="householdFooterLink" hidden>
+          New household resident?
+          <a href="../viora-signup/SignUp.html" class="text-primary font-semibold hover:underline ml-1">Create Account</a>
+        </div>
+      </div>
+
+      <p class="text-[10px] text-center text-on-surface-variant/75">
+        UI prototype preview · Role selection routes to the corresponding VIORA workspace.
+      </p>
+    </main>
+
+    <!-- FORGOT PASSWORD MODAL -->
+    <div id="forgotModal" hidden role="dialog" aria-modal="true" aria-labelledby="forgotTitle" class="fixed inset-0 z-30 bg-[#040C14]/75 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="glass-panel w-full max-w-[380px] p-5 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 id="forgotTitle" class="font-orbitron text-[14px] font-bold text-primary">PASSWORD RESET</h2>
+          <button id="closeForgotBtn" type="button" class="text-on-surface-variant hover:text-white">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+        <p id="forgotDesc" class="text-[12px] text-on-surface-variant leading-relaxed">
+          Admin password resets must be authorized by your System Administrator at Harbor Dispatch HQ.
+        </p>
+        <button id="okForgotBtn" type="button" class="glass-chip-active py-2 text-[12px] font-semibold text-white">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      let selectedRole = 'admin';
+
+      const roleAdminBtn = document.getElementById('roleAdminBtn');
+      const roleHouseholdBtn = document.getElementById('roleHouseholdBtn');
+      const roleNoticeText = document.getElementById('roleNoticeText');
+      const loginIdentity = document.getElementById('loginIdentity');
+      const loginBtnLabel = document.getElementById('loginBtnLabel');
+      const adminFooterNote = document.getElementById('adminFooterNote');
+      const householdFooterLink = document.getElementById('householdFooterLink');
+      const forgotDesc = document.getElementById('forgotDesc');
+      const feedback = document.getElementById('loginFeedback');
+
+      function setRole(role) {
+        selectedRole = role;
+        const isAdmin = role === 'admin';
+        roleAdminBtn.className = isAdmin
+          ? 'glass-chip-active p-3 flex items-center gap-2.5 text-left transition-all'
+          : 'glass-chip p-3 flex items-center gap-2.5 text-left transition-all';
+        roleHouseholdBtn.className = !isAdmin
+          ? 'glass-chip-active p-3 flex items-center gap-2.5 text-left transition-all'
+          : 'glass-chip p-3 flex items-center gap-2.5 text-left transition-all';
+        roleAdminBtn.setAttribute('aria-checked', String(isAdmin));
+        roleHouseholdBtn.setAttribute('aria-checked', String(!isAdmin));
+
+        if (isAdmin) {
+          roleNoticeText.textContent = 'Admin access requires assigned system credentials. Public admin registration is disabled.';
+          loginIdentity.placeholder = 'hari.r@lifeline-dispatch.org';
+          loginBtnLabel.textContent = 'LOGIN AS ADMIN';
+          adminFooterNote.hidden = false;
+          householdFooterLink.hidden = true;
+          forgotDesc.textContent = 'Admin password resets must be authorized by your System Administrator at Harbor Dispatch HQ.';
+        } else {
+          roleNoticeText.textContent = 'Household accounts access their own device status, emergency alerts, and support info.';
+          loginIdentity.placeholder = 'elena.vance@home.org or BOX-014';
+          loginBtnLabel.textContent = 'LOGIN AS HOUSEHOLD USER';
+          adminFooterNote.hidden = true;
+          householdFooterLink.hidden = false;
+          forgotDesc.textContent = 'Enter your registered household email or contact Harbor Dispatch Support (+1 555-010-4400) for recovery.';
+        }
+        feedback.hidden = true;
+      }
+
+      roleAdminBtn.addEventListener('click', () => setRole('admin'));
+      roleHouseholdBtn.addEventListener('click', () => setRole('household'));
+
+      const pwdInput = document.getElementById('loginPassword');
+      const toggleIcon = document.getElementById('togglePwdIcon');
+      document.getElementById('togglePwdBtn').addEventListener('click', () => {
+        const show = pwdInput.type === 'password';
+        pwdInput.type = show ? 'text' : 'password';
+        toggleIcon.textContent = show ? 'visibility_off' : 'visibility';
+      });
+
+      document.getElementById('forgotPwdBtn').addEventListener('click', () => {
+        document.getElementById('forgotModal').hidden = false;
+      });
+      document.getElementById('closeForgotBtn').addEventListener('click', () => {
+        document.getElementById('forgotModal').hidden = true;
+      });
+      document.getElementById('okForgotBtn').addEventListener('click', () => {
+        document.getElementById('forgotModal').hidden = true;
+      });
+
+      document.getElementById('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const idVal = loginIdentity.value.trim();
+        const pwdVal = pwdInput.value.trim();
+        if (!idVal || !pwdVal) {
+          feedback.textContent = 'Please enter both your username/email and password.';
+          feedback.style.color = '#FF6B7A';
+          feedback.style.borderColor = 'rgba(255, 107, 122, 0.5)';
+          feedback.hidden = false;
+          return;
+        }
+        const target = selectedRole === 'admin'
+          ? '../lifeline-dashboard-template/LifeLineDashboard.html'
+          : '../viora-household-portal/HouseholdPortal.html';
+        window.location.href = target;
+      });
+    })();
+  </script>
+
+
+</body></html>

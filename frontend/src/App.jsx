@@ -13,6 +13,12 @@ import MapPage from './views/MapPage.jsx'
 import Outages from './views/Outages.jsx'
 import QuickHelp from './views/QuickHelp.jsx'
 import Resources from './views/Resources.jsx'
+import Devices from './views/Devices.jsx'
+import History from './views/History.jsx'
+import Profile from './views/Profile.jsx'
+import HouseholdSignup from './views/HouseholdSignup.jsx'
+import PasswordReset from './views/PasswordReset.jsx'
+import Coverage from './views/Coverage.jsx'
 
 const NAV = [
   { head: 'Operations', items: [
@@ -22,13 +28,17 @@ const NAV = [
     { id: 'outages', label: 'Power Outages', icon: 'power', View: Outages },
   ] },
   { head: 'Response', items: [
+    { id: 'coverage', label: 'Coverage', icon: 'map', View: Coverage },
     { id: 'households', label: 'Households', icon: 'homes', View: Households },
     { id: 'resources', label: 'Resources', icon: 'resources', View: Resources },
+    { id: 'devices', label: 'Devices & Mesh', icon: 'devices', View: Devices },
+    { id: 'history', label: 'History', icon: 'audit', View: History },
   ] },
   { head: 'Administration', superOnly: true, items: [
     { id: 'accounts', label: 'Accounts', icon: 'admin', View: Accounts },
     { id: 'audit', label: 'Audit Log', icon: 'audit', View: AuditLog },
   ] },
+  { head: 'Account', items: [{ id: 'profile', label: 'Admin Profile', icon: 'profile', View: Profile }] },
 ]
 const ROLE_LABELS = { super_admin: 'Super admin', admin: 'Admin', responder: 'Responder' }
 
@@ -45,6 +55,8 @@ export default function App() {
   }
 
   if (route === 'help') return <QuickHelp />
+  if (route === 'forgot-password') return <PasswordReset />
+  if (route === 'household-signup') return <HouseholdSignup />
   if (!user) return <Login onLogin={login} />
   if (user.role === 'family') return <Family user={user} onLogout={logout} onPasswordChanged={passwordChanged} />
   return <Console user={user} route={route} onLogout={logout} />
@@ -80,7 +92,7 @@ function Console({ user, route, onLogout }) {
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark"><Icon name="pulse" /></div>
-          <div className="brand-text"><div className="t1">LifeLine</div><div className="t2">Response Command</div></div>
+          <div className="brand-text"><div className="t1">VIORA</div><div className="t2">Response Command</div></div>
           <span className={`live-pill ${online ? '' : 'down'}`}><span className="dot" />{online ? 'Live' : 'Offline'}</span>
         </div>
         <nav className="nav">
@@ -106,7 +118,7 @@ function Console({ user, route, onLogout }) {
       <main className="main">
         <header className="topbar">
           <button type="button" className="iconbtn" aria-label="Toggle sidebar" onClick={() => setCollapsed(!collapsed)}>☰</button>
-          <div className="crumbs"><span>LifeLine</span><span className="sep">/</span><span className="now">{current.label}</span></div>
+          <div className="crumbs"><span>VIORA</span><span className="sep">/</span><span className="now">{current.label}</span></div>
           <div className="clockbox">
             <span className="date">{clock.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</span>
             <span className="clock">{clock.toLocaleTimeString('en-IN', { hour12: false })}</span>
@@ -120,7 +132,7 @@ function Console({ user, route, onLogout }) {
         <div className="views">
           {error && <Notice>{error.message}. {data ? 'Showing the last data received; retrying…' : 'Retrying…'}</Notice>}
           {data
-            ? <View {...data} query={query.trim().toLowerCase()} refresh={refetch} />
+            ? <View {...data} query={query.trim().toLowerCase()} refresh={refetch} user={user} onLogout={onLogout} />
             : loading ? <div className="empty big">Loading…</div> : null}
         </div>
       </main>
