@@ -299,9 +299,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="flex items-center gap-4">
         <button id="tvConnection" type="button" class="glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-status-online">
           <span id="connIcon" class="material-symbols-outlined text-[15px]" aria-hidden="true">cell_tower</span>
-          <span id="connText">Online via Cellular</span>
+          <span id="connText">Connecting…</span>
         </button>
-        <span id="tvLastSynced" class="text-body-sm text-on-surface-variant">Last synced 2 min ago</span>
+        <span id="tvLastSynced" class="text-body-sm text-on-surface-variant">Syncing…</span>
         <span id="tvProfile" class="text-body-sm font-medium text-on-surface inline-flex items-center gap-2">
           <span class="w-7 h-7 rounded-full glass-chip inline-flex items-center justify-center text-[11px] font-semibold text-primary">HR</span>
           <span>Hari R. · Responder</span>
@@ -487,6 +487,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   </div>
 
+  <script src="/stitch/live.js"></script>
   <script>
     (function () {
       const URGENCY = {
@@ -499,126 +500,80 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       const HQ = { lat: 13.0385, lng: 80.2330, label: 'Harbor Dispatch HQ' };
 
-      const ALERTS = [
-        {
-          id: 'al-1',
-          boxId: 'BOX-014',
-          route: 'Cellular',
-          urgency: 'now',
-          need: 'Oxygen',
-          needIcon: 'air',
-          name: 'Elena Vance',
-          spare: '1h 20m',
-          reason: 'Oxygen request, 1.5h backup left, travel 20 min',
-          address: '412 Harborview Rd, Fl 3 · Near Old Pier  (Saved GPS)',
-          dependency: 'Oxygen Concentrator',
-          canWalk: 'No (non-ambulatory)',
-          backupHours: '1.5h (estimate)',
-          mainsOutage: 'OFF · 25m',
-          batt: '70% / 60%',
-          contacts: '555-0194 · 555-0188',
-          timeline: '05:02  POWER_OFF detected (mains lost)\n05:18  OXYGEN button pressed via Cellular',
-          defaultResource: 'Oxygen Cylinder',
-          statusIdx: 0,
-          lat: 13.0412,
-          lng: 80.2410
-        },
-        {
-          id: 'al-2',
-          boxId: 'BOX-007',
-          route: 'Cellular',
-          urgency: 'now',
-          need: 'Ventilator',
-          needIcon: 'pulmonology',
-          name: 'Marcus Thorne',
-          spare: '0h 38m',
-          reason: 'Ventilator priority, 0.8h backup left, travel 15 min',
-          address: '89 Cedar Ln, Fl 1 · Opp. Metro Gate  (Live GPS)',
-          dependency: 'Home Ventilator',
-          canWalk: 'No (bedbound)',
-          backupHours: '0.8h (estimate)',
-          mainsOutage: 'OFF · 42m',
-          batt: '54% / 80%',
-          contacts: '555-0142 · 555-0109',
-          timeline: '04:55  POWER_OFF detected (mains lost)\n05:14  VENTILATOR button · Generator queued',
-          defaultResource: 'Generator',
-          statusIdx: 1,
-          lat: 13.0338,
-          lng: 80.2145
-        },
-        {
-          id: 'al-3',
-          boxId: 'BOX-021',
-          route: 'Mesh',
-          urgency: 'soon',
-          need: 'Dialysis',
-          needIcon: 'water_drop',
-          name: 'Sora Takahashi',
-          spare: '2h 15m',
-          reason: 'Dialysis due in 2.5h, mains off, travel 25 min',
-          address: '1204 Bay St, Fl 2 · Behind Market  (Saved GPS)',
-          dependency: 'Peritoneal Dialysis',
-          canWalk: 'Assisted',
-          backupHours: '2.5h (estimate)',
-          mainsOutage: 'OFF · 18m',
-          batt: '82% / 75%',
-          contacts: '555-0178 · 555-0121',
-          timeline: '05:05  POWER_OFF via Mesh relay\n05:16  DIALYSIS button received',
-          defaultResource: 'Ambulance',
-          statusIdx: 0,
-          lat: 13.0525,
-          lng: 80.2560
-        },
-        {
-          id: 'al-4',
-          boxId: 'BOX-003',
-          route: 'Cellular',
-          urgency: 'countdown',
-          need: 'Wheelchair',
-          needIcon: 'accessible',
-          name: 'David Kowalski',
-          spare: '3h 45m',
-          reason: 'Wheelchair lift offline, 4.0h backup, travel 18 min',
-          address: '550 Oakridge Ave, Fl 6 · Block C  (Saved GPS)',
-          dependency: 'Power Wheelchair',
-          canWalk: 'No (non-ambulatory)',
-          backupHours: '4.0h (estimate)',
-          mainsOutage: 'OFF · 12m',
-          batt: '90% / 85%',
-          contacts: '555-0119 · 555-0133',
-          timeline: '05:10  POWER_OFF detected\n05:22  WHEELCHAIR button pressed',
-          defaultResource: 'Rescue Team',
-          statusIdx: 0,
-          lat: 13.0210,
-          lng: 80.2280
-        },
-        {
-          id: 'al-5',
-          boxId: 'BOX-019',
-          route: 'Mesh',
-          urgency: 'urgent',
-          need: 'Power Off',
-          needIcon: 'power_off',
-          name: 'Unregistered / Incomplete',
-          spare: 'Unknown',
-          reason: 'Missing backup hours and contacts, mesh packet only',
-          address: '218 Pinehurst Ct · Unconfirmed  (Live GPS)',
-          dependency: 'Unconfirmed',
-          canWalk: 'Unknown',
-          backupHours: 'Unknown (estimate)',
-          mainsOutage: 'OFF · 31m',
-          batt: '38% / --',
-          contacts: 'Missing · Urgent',
-          timeline: '05:11  Mesh packet BOX|019 received\n05:20  Flagged URGENT (missing details)',
-          defaultResource: 'Rescue Team',
-          statusIdx: 0,
-          lat: 13.0148,
-          lng: 80.1985
+      /* ---- Live data (replaces the hard-coded mockup alerts) ---- */
+      const { api, esc, hm, duration, session } = window.VIORA;
+      let ALERTS = [];
+      let RESOURCES = [];
+
+      const NEED = {
+        VENTILATOR: ['Ventilator', 'pulmonology'], OXYGEN: ['Oxygen', 'air'], DIALYSIS: ['Dialysis', 'water_drop'],
+        WHEELCHAIR: ['Wheelchair', 'accessible'], EVACUATE: ['Evacuate', 'directions_run'], POWER_OFF: ['Power Off', 'power_off'],
+        POWER_ON: ['Power On', 'power'], CHECKIN: ['Check-in', 'check_circle'], CANCEL: ['Cancelled', 'cancel']
+      };
+      const ROUTES = { wifi: 'Wi-Fi', lora: 'LoRa', mesh: 'Mesh', cellular: 'Cellular' };
+
+      function urgencyOf(item) {
+        const level = Array.isArray(item.rank) ? item.rank[0] : 2;
+        if (level >= 8) return 'closed';
+        if (/^urgent/i.test(item.priority_reason || '')) return 'urgent';
+        if (level === 0) return 'now';
+        if (level === 1) return 'soon';
+        return 'countdown';
+      }
+
+      function toAlert(item, feed) {
+        const h = item.household && item.household.consent !== false ? item.household : null;
+        const [need, needIcon] = NEED[item.event] || [item.event, 'notifications'];
+        const history = feed
+          .filter(x => x.box_id === item.box_id)
+          .sort((x, y) => new Date(x.received_at) - new Date(y.received_at))
+          .slice(-12)
+          .map(x => `${hm(x.received_at)}  ${(NEED[x.event] || [x.event])[0].toUpperCase()} via ${ROUTES[x.route] || x.route}`);
+        for (const a of item.assignments || []) history.push(`        ↳ ${a.resource || 'Resource'} (${a.status})`);
+        const mainsOff = item.mains === false || item.mains === 0;
+        const place = h && h.address
+          ? `${h.address}${h.floor ? ', ' + h.floor : ''}${h.landmark ? ' · ' + h.landmark : ''}`
+          : 'Unregistered household';
+        return {
+          id: String(item.id),
+          alertId: item.id,
+          boxId: item.box_id,
+          route: ROUTES[item.route] || item.route || '--',
+          urgency: urgencyOf(item),
+          need, needIcon,
+          name: (h && h.contact1_name) || 'Unregistered household',
+          spare: duration(item.time_to_spare_s),
+          reason: item.priority_reason || '',
+          address: `${place}  (${item.live ? 'Live GPS' : 'Saved GPS'})`,
+          dependency: (h && h.dependency) || 'Unconfirmed',
+          canWalk: h ? (h.can_walk ? 'Yes' : 'No') : 'Unknown',
+          backupHours: h && h.backup_hours != null ? `${h.backup_hours}h (estimate)` : 'Unknown',
+          mainsOutage: mainsOff ? `OFF · ${Math.floor((item.outage_s || 0) / 60)}m` : 'ON',
+          batt: `${item.box_batt ?? '--'}% / ${item.remote_batt ?? '--'}%`,
+          contacts: h && (h.contact1_phone || h.contact2_phone)
+            ? [h.contact1_phone, h.contact2_phone].filter(Boolean).join(' · ') : 'Missing',
+          timeline: history.join('\n'),
+          statusIdx: Math.max(0, ['New', 'Assigned', 'Reached', 'Closed'].indexOf(item.status)),
+          spareSeconds: item.time_to_spare_s,
+          lat: item.lat != null ? Number(item.lat) : null,
+          lng: item.lon != null ? Number(item.lon) : null
+        };
+      }
+
+      // One card per box: its highest-ranked open alert. Cancelled and closed requests stay in the history only.
+      function buildAlerts(feed) {
+        const seen = new Set();
+        const out = [];
+        for (const item of feed) {
+          if (seen.has(item.box_id) || item.withdrawn || item.event === 'CANCEL' || item.status === 'Closed') continue;
+          seen.add(item.box_id);
+          out.push(toAlert(item, feed));
         }
-      ];
+        return out;
+      }
 
       const STEPS = ['New', 'Assigned', 'Reached', 'Closed'];
-      let selectedId = 'al-1';
+      let selectedId = null;
       let activeFilter = 'all';
       let searchQuery = '';
       let resourcesAvailable = 9;
@@ -676,26 +631,26 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           const isSelected = a.id === selectedId;
           const cardClass = isSelected ? 'glass-chip-active' : 'glass-panel';
           return `
-            <div role="button" tabindex="0" data-id="${a.id}"
+            <div role="button" tabindex="0" data-id="${esc(a.id)}"
               class="alert-item ${cardClass} p-2 flex flex-col cursor-pointer transition-all hover:border-primary/80">
               <div class="flex items-center">
                 <span class="glass-chip px-2 py-0.5 inline-flex items-center gap-1 text-[10px] font-bold" style="color:${u.color}">
                   <span class="material-symbols-outlined text-[12px]" aria-hidden="true">${u.icon}</span>
                   <span>${u.label}</span>
                 </span>
-                <span class="glass-chip ml-1.5 px-2 py-0.5 text-[10px] font-medium text-secondary whitespace-nowrap">${a.boxId} · ${a.route}</span>
+                <span class="glass-chip ml-1.5 px-2 py-0.5 text-[10px] font-medium text-secondary whitespace-nowrap">${esc(a.boxId)} · ${esc(a.route)}</span>
                 <span class="flex-1"></span>
                 <span class="inline-flex items-center gap-1 text-[12px] text-on-surface">
                   <span class="material-symbols-outlined text-[14px] text-secondary" aria-hidden="true">${a.needIcon}</span>
-                  <span>${a.need}</span>
+                  <span>${esc(a.need)}</span>
                 </span>
               </div>
               <div class="mt-1 flex items-center gap-1.5">
-                <span class="flex-1 text-[14px] font-bold text-on-surface truncate">${a.name}</span>
+                <span class="flex-1 text-[14px] font-bold text-on-surface truncate">${esc(a.name)}</span>
                 <span class="text-[11px] text-on-surface-variant">Spare:</span>
-                <span class="font-orbitron text-[15px] font-bold text-primary tabular-nums">${a.spare}</span>
+                <span class="font-orbitron text-[15px] font-bold text-primary tabular-nums">${esc(a.spare)}</span>
               </div>
-              <p class="mt-0.5 text-[11px] text-on-surface-variant leading-snug">${a.reason}</p>
+              <p class="mt-0.5 text-[11px] text-on-surface-variant leading-snug">${esc(a.reason)}</p>
             </div>
           `;
         }).join('');
@@ -716,7 +671,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         markerLayer.clearLayers();
         Object.keys(markersById).forEach(k => delete markersById[k]);
 
-        const filtered = getFiltered();
+        const all = getFiltered();
+        const filtered = all.filter(a => a.lat != null && a.lng != null);
         const bounds = [[HQ.lat, HQ.lng]];
 
         // Harbor Dispatch HQ Marker
@@ -766,7 +722,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined" style="font-size:${isSelected ? 17 : 15}px;color:#06121C;">${a.needIcon}</span>
               </span>
               <span style="margin-top:3px;padding:1px 7px;border-radius:8px;background:rgba(8,18,28,0.86);backdrop-filter:blur(8px);border:1px solid ${isSelected ? '#2DB8FF' : 'rgba(255,255,255,0.28)'};font-family:Orbitron,sans-serif;font-size:10px;font-weight:700;color:#FFFFFF;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.6);">
-                ${a.boxId}
+                ${esc(a.boxId)}
               </span>
             </div>
           `;
@@ -782,15 +738,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           const popupHtml = `
             <div style="min-width:210px;line-height:1.45;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
-                <span style="font-family:Orbitron,sans-serif;font-weight:700;font-size:12px;color:#2DB8FF;">${a.boxId}</span>
+                <span style="font-family:Orbitron,sans-serif;font-weight:700;font-size:12px;color:#2DB8FF;">${esc(a.boxId)}</span>
                 <span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,0.08);color:${u.color};">${u.label}</span>
               </div>
-              <div style="font-weight:600;font-size:13px;color:#FFFFFF;">${a.name}</div>
-              <div style="font-size:11px;color:rgba(255,255,255,0.72);margin-top:2px;">${a.address}</div>
+              <div style="font-weight:600;font-size:13px;color:#FFFFFF;">${esc(a.name)}</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.72);margin-top:2px;">${esc(a.address)}</div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12);font-size:11px;">
-                <div><span style="color:rgba(255,255,255,0.55);">Need:</span> <strong style="color:#FFFFFF;">${a.need}</strong></div>
-                <div><span style="color:rgba(255,255,255,0.55);">Spare:</span> <strong style="color:${u.color};">${a.spare}</strong></div>
-                <div><span style="color:rgba(255,255,255,0.55);">Route:</span> ${a.route}</div>
+                <div><span style="color:rgba(255,255,255,0.55);">Need:</span> <strong style="color:#FFFFFF;">${esc(a.need)}</strong></div>
+                <div><span style="color:rgba(255,255,255,0.55);">Spare:</span> <strong style="color:${u.color};">${esc(a.spare)}</strong></div>
+                <div><span style="color:rgba(255,255,255,0.55);">Route:</span> ${esc(a.route)}</div>
                 <div><span style="color:rgba(255,255,255,0.55);">GPS:</span> ${a.lat.toFixed(3)}, ${a.lng.toFixed(3)}</div>
               </div>
             </div>
@@ -817,17 +773,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           mapInitialized = true;
         }
 
-        fallbackRowsEl.innerHTML = filtered.map(a => {
+        fallbackRowsEl.innerHTML = all.map(a => {
           const u = getEffectiveUrgency(a);
           return `
-            <button type="button" data-fb-id="${a.id}"
+            <button type="button" data-fb-id="${esc(a.id)}"
               class="${a.id === selectedId ? 'glass-chip-active' : 'glass-chip'} w-full px-3 py-2 flex items-center justify-between text-left">
               <div class="flex items-center gap-2">
                 <span class="text-[11px] font-bold" style="color:${u.color}">${u.label}</span>
-                <span class="font-orbitron text-[12px] text-secondary">${a.boxId}</span>
-                <span class="text-[13px] text-on-surface font-medium">${a.name}</span>
+                <span class="font-orbitron text-[12px] text-secondary">${esc(a.boxId)}</span>
+                <span class="text-[13px] text-on-surface font-medium">${esc(a.name)}</span>
               </div>
-              <span class="text-body-sm text-on-surface-variant">${a.spare}</span>
+              <span class="text-body-sm text-on-surface-variant">${esc(a.spare)}</span>
             </button>
           `;
         }).join('');
@@ -842,9 +798,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       function renderTelemetry() {
         const a = ALERTS.find(item => item.id === selectedId) || ALERTS[0];
+        if (!a) {
+          document.getElementById('tvTelemetryTitle').textContent = 'NO ACTIVE ALERTS';
+          document.getElementById('tvTelemetryUrgency').innerHTML = '';
+          for (const id of ['tvPersonName', 'tvAddress', 'tvDependency', 'tvCanWalk', 'tvBackupHours', 'tvMainsOutage', 'tvBatt', 'tvContacts', 'tvTimeline']) document.getElementById(id).textContent = '';
+          document.getElementById('statusRow').innerHTML = '';
+          return;
+        }
         const u = getEffectiveUrgency(a);
 
-        document.getElementById('tvTelemetryTitle').textContent = `TELEMETRY: ${a.boxId}`;
+        document.getElementById('tvTelemetryTitle').textContent = `TELEMETRY: ${esc(a.boxId)}`;
         const urgBadge = document.getElementById('tvTelemetryUrgency');
         urgBadge.style.color = u.color;
         urgBadge.innerHTML = `<span class="material-symbols-outlined text-[14px]" aria-hidden="true">${u.icon}</span><span>${u.label}</span>`;
@@ -858,12 +821,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         document.getElementById('tvBatt').textContent = a.batt;
         document.getElementById('tvContacts').textContent = a.contacts;
         document.getElementById('tvTimeline').textContent = a.timeline;
-        document.getElementById('spResource').value = a.defaultResource;
 
         document.getElementById('statusRow').innerHTML = STEPS.map((step, idx) => {
           const isCurrent = idx === a.statusIdx;
           const cls = isCurrent ? 'glass-chip-active text-on-surface font-semibold' : 'glass-chip text-on-surface-variant';
-          return `<span class="${cls} py-1 text-center text-[11px]">${step}</span>`;
+          return `<button type="button" data-step="${idx}" class="${cls} py-1 text-center text-[11px]">${step}</button>`;
         }).join('');
       }
 
@@ -904,41 +866,84 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         document.getElementById('listViewOverlay').hidden = true;
       });
 
-      document.getElementById('tvConnection').addEventListener('click', () => {
-        offlineMesh = !offlineMesh;
+      /* ---- Live refresh, assignment and status actions ---- */
+      let firstLoad = true;
+
+      function setConnection(ok) {
         const el = document.getElementById('tvConnection');
-        const icon = document.getElementById('connIcon');
-        const text = document.getElementById('connText');
-        if (offlineMesh) {
-          el.style.color = '#FFB020';
-          icon.textContent = 'router';
-          text.textContent = 'Offline via Mesh';
-        } else {
-          el.style.color = '#2ECC8F';
-          icon.textContent = 'cell_tower';
-          text.textContent = 'Online via Cellular';
-        }
-      });
+        el.style.color = ok ? '#2ECC8F' : '#FFB020';
+        document.getElementById('connIcon').textContent = ok ? 'cell_tower' : 'wifi_off';
+        document.getElementById('connText').textContent = ok ? 'Online' : 'Cannot reach server';
+      }
 
-      document.getElementById('btnAssign').addEventListener('click', () => {
+      function renderResources() {
+        const sel = document.getElementById('spResource');
+        const keep = sel.value;
+        sel.innerHTML = RESOURCES.length
+          ? RESOURCES.map(r => `<option value="${esc(r.id)}" class="bg-surface-container text-on-surface"${r.available > 0 ? '' : ' disabled'}>${esc(r.type)}${r.location ? ' · ' + esc(r.location) : ''} (${esc(r.available)} free)</option>`).join('')
+          : '<option value="" class="bg-surface-container text-on-surface">No resources registered</option>';
+        if (keep && [...sel.options].some(o => o.value === keep && !o.disabled)) sel.value = keep;
+        document.getElementById('statResources').textContent = String(RESOURCES.reduce((n, r) => n + (Number(r.available) || 0), 0));
+      }
+
+      function renderStats() {
+        const spares = ALERTS.map(a => a.spareSeconds).filter(s => Number.isFinite(s) && s > 0);
+        document.getElementById('statSpare').textContent = spares.length
+          ? duration(spares.reduce((n, s) => n + s, 0) / spares.length) : '--';
+      }
+
+      async function refresh() {
+        try {
+          const [feed, resources] = await Promise.all([api('/api/alerts'), api('/api/resources')]);
+          ALERTS = buildAlerts(feed);
+          RESOURCES = resources;
+          if (!ALERTS.some(a => a.id === selectedId)) selectedId = ALERTS.length ? ALERTS[0].id : null;
+          setConnection(true);
+          document.getElementById('tvLastSynced').textContent = 'Last synced ' + hm(new Date().toISOString());
+          renderResources();
+          renderStats();
+          renderCards();
+          renderPins(firstLoad);
+          renderTelemetry();
+          firstLoad = false;
+        } catch (e) {
+          setConnection(false);
+          document.getElementById('tvLastSynced').textContent = e.message;
+        }
+      }
+
+      const who = session() || {};
+      const roleLabel = ({ super_admin: 'Super Admin', admin: 'Admin', responder: 'Responder' })[who.role] || who.role || 'User';
+      document.getElementById('tvProfile').innerHTML =
+        `<span class="w-7 h-7 rounded-full glass-chip inline-flex items-center justify-center text-[11px] font-semibold text-primary">${esc(roleLabel.slice(0, 2).toUpperCase())}</span><span>${esc(roleLabel)}</span>`;
+
+      document.getElementById('btnAssign').addEventListener('click', async () => {
         const a = ALERTS.find(item => item.id === selectedId);
-        if (!a) return;
-        const res = document.getElementById('spResource').value;
-        if (a.statusIdx < 1) {
-          a.statusIdx = 1;
-          if (resourcesAvailable > 0) {
-            resourcesAvailable -= 1;
-            document.getElementById('statResources').textContent = String(resourcesAvailable);
-          }
-        }
-        a.timeline += `\n05:24  ${res} assigned by Hari R.`;
-        renderTelemetry();
-        renderPins(false);
+        const resourceId = document.getElementById('spResource').value;
+        if (!a || !resourceId) return;
+        const btn = document.getElementById('btnAssign');
+        btn.disabled = true;
+        try {
+          await api('/api/assignments', { method: 'POST', body: { alert_id: a.alertId, resource_id: Number(resourceId) } });
+          await refresh();
+        } catch (e) { alert(e.message); } finally { btn.disabled = false; }
       });
 
-      renderCards();
-      renderPins(true);
-      renderTelemetry();
+      document.getElementById('statusRow').addEventListener('click', async (e) => {
+        const chip = e.target.closest('[data-step]');
+        const a = ALERTS.find(item => item.id === selectedId);
+        if (!chip || !a) return;
+        const status = STEPS[Number(chip.dataset.step)];
+        if (!['Reached', 'Closed'].includes(status) || status === STEPS[a.statusIdx]) return;
+        if (status === 'Closed' && !confirm(`Close the alert for ${a.boxId}? Assigned resources will be released.`)) return;
+        try {
+          await api(`/api/alerts/${encodeURIComponent(a.alertId)}/status`, { method: 'PATCH', body: { status } });
+          await refresh();
+        } catch (err) { alert(err.message); }
+      });
+
+      refresh();
+      setInterval(refresh, 5000);
     })();
 
     document.addEventListener('pointermove', (e) => {
