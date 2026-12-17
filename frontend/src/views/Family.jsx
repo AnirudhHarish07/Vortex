@@ -16,7 +16,7 @@ export default function Family({ user, onLogout, onPasswordChanged }) {
   return (
     <div className="family">
       <header className="topbar">
-        <div className="brand flat"><div className="brand-mark"><Icon name="pulse" /></div><div className="brand-text"><div className="t1">LifeLine</div><div className="t2">Family · {user.box_id}</div></div></div>
+        <div className="brand flat"><div className="brand-mark"><Icon name="pulse" /></div><div className="brand-text"><div className="t1">VIORA</div><div className="t2">Family · {user.box_id}</div></div></div>
         <div className="top-actions end"><ThemeToggle /><button type="button" className="btn" onClick={onLogout}>Sign out</button></div>
       </header>
       <div className="family-body">

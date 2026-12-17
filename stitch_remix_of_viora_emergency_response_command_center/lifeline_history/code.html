@@ -1,0 +1,470 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIORA — History &amp; Audit Log</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#05070A',
+        'surface-container-low': '#030507',
+        'surface-container': '#0B0F15',
+        'surface-container-high': '#131A24',
+        'on-surface': '#F8FAFC',
+        'on-surface-variant': '#94A3B8',
+        'primary': '#38BDF8',
+        'on-primary': '#082F49',
+        'primary-container': '#0C2D48',
+        'on-primary-container': '#BAE6FD',
+        'secondary': '#2DD4BF',
+        'on-secondary': '#042F2E',
+        'secondary-container': '#062C2B',
+        'on-secondary-container': '#99F6E4',
+        'outline': '#334155',
+        'outline-variant': '#1E293B',
+        'urgency-now': '#FF4D5E',
+        'on-urgency-now': '#3B0A12',
+        'urgency-now-container': '#3B0A12',
+        'on-urgency-now-container': '#FFDAD9',
+        'urgency-soon': '#F59E0B',
+        'on-urgency-soon': '#2E1B04',
+        'urgency-soon-container': '#2E1B04',
+        'on-urgency-soon-container': '#FDE68A',
+        'urgency-countdown': '#2DD4BF',
+        'on-urgency-countdown': '#042F2E',
+        'urgency-countdown-container': '#062C2B',
+        'on-urgency-countdown-container': '#99F6E4',
+        'urgency-urgent': '#A78BFA',
+        'on-urgency-urgent': '#22134A',
+        'urgency-urgent-container': '#22134A',
+        'on-urgency-urgent-container': '#EDE9FE',
+        'urgency-closed': '#64748B',
+        'on-urgency-closed': '#F8F9F9',
+        'status-online': '#34D399',
+        'on-status-online': '#022C22',
+        'status-online-container': '#062E24',
+        'on-status-online-container': '#A7F3D0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Orbitron"', 'sans-serif'],
+        'metric': ['"Orbitron"', 'sans-serif'],
+        'headline': ['"Orbitron"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '40px', letterSpacing: '1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '1px', fontWeight: '700' }],
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'metric-md': ['22px', { lineHeight: '28px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'metric-sm': ['16px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '1.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-transition': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    :root {
+      --glass-fill: rgba(10, 20, 32, 0.42);
+      --glass-stroke: rgba(255, 255, 255, 0.24);
+      --glass-sheen-top: rgba(255, 255, 255, 0.14);
+      --glass-sheen-bottom: rgba(255, 255, 255, 0.03);
+      --glass-chip-fill: rgba(10, 22, 34, 0.42);
+      --accent: #2DB8FF;
+      --accent-soft: rgba(20, 110, 170, 0.38);
+    }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background-color: #061019; color: #FFFFFF; font-family: 'Inter', sans-serif; overflow: hidden;
+    }
+    .font-orbitron { font-family: 'Orbitron', sans-serif; }
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .glass-panel:not(.absolute):not(.fixed) { position: relative; }
+    .glass-panel {
+      background: linear-gradient(135deg, var(--glass-sheen-top) 0%, var(--glass-sheen-bottom) 100%), var(--glass-fill);
+      backdrop-filter: blur(18px) saturate(145%); -webkit-backdrop-filter: blur(18px) saturate(145%);
+      border: 1px solid var(--glass-stroke); border-radius: 16px;
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 220ms ease, box-shadow 220ms ease;
+    }
+    .glass-panel::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+      background: radial-gradient(320px circle at var(--gx, 50%) var(--gy, 50%), rgba(45, 184, 255, 0.18), rgba(255, 255, 255, 0.08) 40%, transparent 72%);
+      transition: opacity 220ms ease;
+    }
+    .glass-panel:hover::after { opacity: 1; }
+    .glass-panel:hover {
+      border-color: rgba(45, 184, 255, 0.48);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.46), 0 0 22px rgba(45, 184, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    footer .glass-panel:hover { transform: translateY(-2px); }
+    .glass-chip {
+      background-color: var(--glass-chip-fill); backdrop-filter: blur(12px) saturate(140%); -webkit-backdrop-filter: blur(12px) saturate(140%);
+      border: 1px solid var(--glass-stroke); border-radius: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+    }
+    button.glass-chip:hover, a.glass-chip:hover {
+      background-color: rgba(45, 184, 255, 0.22); border-color: rgba(45, 184, 255, 0.62);
+      box-shadow: 0 0 16px rgba(45, 184, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      transform: translateY(-1px);
+    }
+    .glass-chip-active {
+      background-color: var(--accent-soft); backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%);
+      border: 1.5px solid var(--accent); border-radius: 12px;
+      box-shadow: 0 0 22px rgba(45, 184, 255, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 180ms ease;
+    }
+    .glass-chip-active:hover { box-shadow: 0 0 28px rgba(45, 184, 255, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.32); }
+    input.glass-chip { background-color: rgba(10, 20, 32, 0.42) !important; color: #FFFFFF !important; }
+    .glass-scroll::-webkit-scrollbar { width: 4px; }
+    .glass-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 9999px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="antialiased selection:bg-primary selection:text-on-primary">
+  <div id="dashboard-root" class="relative w-full h-[1024px] min-h-[760px] overflow-hidden bg-surface" data-stitch-vh="h-[1024px]===h-screen">
+
+    <!-- FULL-SCREEN DARK SATELLITE / MESH BACKDROP -->
+    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full block">
+        <defs>
+          <radialGradient id="hisBg" cx="55%" cy="45%" r="65%">
+            <stop offset="0%" stop-color="#0E344D"></stop>
+            <stop offset="55%" stop-color="#081C2C"></stop>
+            <stop offset="100%" stop-color="#040C14"></stop>
+          </radialGradient>
+          <radialGradient id="hisGlow1" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#2DB8FF" stop-opacity="0.34"></stop>
+            <stop offset="100%" stop-color="#2DB8FF" stop-opacity="0"></stop>
+          </radialGradient>
+          <radialGradient id="hisGlow2" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#2EC4D6" stop-opacity="0.28"></stop>
+            <stop offset="100%" stop-color="#2EC4D6" stop-opacity="0"></stop>
+          </radialGradient>
+          <pattern id="hisGrid" width="72" height="72" patternUnits="userSpaceOnUse">
+            <path d="M 72 0 L 0 0 0 72" fill="none" stroke="#2EC4D6" stroke-opacity="0.10" stroke-width="0.8"></path>
+          </pattern>
+        </defs>
+        <rect width="1440" height="900" fill="url(#hisBg)"></rect>
+        <circle cx="320" cy="240" r="360" fill="url(#hisGlow1)"></circle>
+        <circle cx="1100" cy="640" r="420" fill="url(#hisGlow2)"></circle>
+        <rect width="1440" height="900" fill="url(#hisGrid)"></rect>
+      </svg>
+    </div>
+
+    <!-- TOP BAR -->
+    <header class="glass-panel absolute top-3 left-20 right-3 h-14 z-10 px-4 flex items-center">
+      <div class="flex items-center gap-4">
+        <span class="font-orbitron text-[22px] font-bold tracking-wider text-primary">VIORA</span>
+        <span class="text-body-sm text-on-surface-variant">High-Dependency Household Triage &amp; Rescue Dispatch</span>
+      </div>
+      <div class="flex-1"></div>
+      <div class="flex items-center gap-4">
+        <span class="glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-status-online">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">cell_tower</span>
+          <span>Online via Cellular</span>
+        </span>
+        <span class="text-body-sm text-on-surface-variant">Last synced 2 min ago</span>
+        <span class="text-body-sm font-medium text-on-surface inline-flex items-center gap-2">
+          <span class="w-7 h-7 rounded-full glass-chip inline-flex items-center justify-center text-[11px] font-semibold text-primary">HR</span>
+          <span>Hari R. · Responder</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- LEFT ICON RAIL -->
+    <nav aria-label="Command Navigation" class="glass-panel absolute top-3 left-3 bottom-3 w-14 z-10 py-3 flex flex-col items-center">
+      <a href="../lifeline-dashboard-template/LifeLineDashboard.html" title="Triage" aria-label="Triage" class="w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">diamond</span>
+      </a>
+      <a href="../lifeline-coverage/Coverage.html" title="Coverage" aria-label="Coverage" class="mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">radar</span>
+      </a>
+      <a href="../lifeline-resources/Resources.html" title="Resources" aria-label="Resources" class="mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_shipping</span>
+      </a>
+      <a href="../lifeline-devices/Devices.html" title="Devices" aria-label="Devices" class="mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">cell_tower</span>
+      </a>
+      <a href="../lifeline-history/History.html" title="History" aria-label="History" aria-current="page" class="glass-chip-active mt-2 w-10 h-10 flex items-center justify-center text-primary">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">history</span>
+      </a>
+      <a href="../lifeline-profile/Profile.html" title="Admin Profile" aria-label="Admin Profile" class="mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+      </a>
+      <div class="flex-1"></div>
+      <a href="../lifeline-help/Help.html" title="VIORA Help" aria-label="VIORA Help" class="w-11 py-1.5 rounded-lg flex flex-col items-center justify-center gap-0.5 text-urgency-urgent hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">help</span>
+        <span class="text-[9px] font-semibold tracking-wide leading-none">Help</span>
+      </a>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="absolute top-20 left-20 right-3 bottom-24 z-10 flex flex-col gap-3">
+      <!-- Control Bar -->
+      <div class="glass-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <h1 class="font-orbitron text-title-md font-bold tracking-wider text-on-surface">HISTORY</h1>
+          <div class="flex items-center gap-1.5" role="tablist" aria-label="History views">
+            <button id="tabAlerts" type="button" role="tab" aria-selected="true" class="glass-chip-active px-3 py-1 text-label-md font-medium text-on-surface">Alerts</button>
+            <button id="tabAudit" type="button" role="tab" aria-selected="false" class="glass-chip px-3 py-1 text-label-md font-medium text-on-surface hover:border-primary">Audit log</button>
+          </div>
+          <span class="glass-chip px-2.5 py-1 text-[11px] font-medium text-secondary">Append-only</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span class="glass-chip px-3 py-1.5 inline-flex items-center gap-1.5 text-label-md text-on-surface-variant">
+            <span class="material-symbols-outlined text-[15px] text-secondary" aria-hidden="true">date_range</span>
+            <span>Dec 10 – Dec 17, 2026</span>
+          </span>
+          <div class="relative w-64">
+            <span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input id="hisSearch" type="text" placeholder="Search alert, box or actor..." aria-label="Search history" class="glass-chip w-full h-9 pl-9 pr-3 text-body-sm text-on-surface placeholder:text-on-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          </div>
+        </div>
+      </div>
+
+      <!-- Workspace: Table + Optional Timeline Side Panel -->
+      <div class="flex-1 min-h-0 flex gap-3">
+        <section class="glass-panel flex-1 p-3 flex flex-col min-h-0">
+          <!-- Alerts Table -->
+          <div id="alertsTableWrap" class="flex-1 overflow-auto glass-scroll">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-white/15 text-label-md text-on-surface-variant">
+                  <th class="py-2 px-2 font-semibold">Alert ID</th>
+                  <th class="py-2 px-2 font-semibold">Box</th>
+                  <th class="py-2 px-2 font-semibold">Person</th>
+                  <th class="py-2 px-2 font-semibold">Event</th>
+                  <th class="py-2 px-2 font-semibold">Route</th>
+                  <th class="py-2 px-2 font-semibold">Pressed at</th>
+                  <th class="py-2 px-2 font-semibold">Received at</th>
+                  <th class="py-2 px-2 font-semibold">Resource</th>
+                  <th class="py-2 px-2 font-semibold">Final status</th>
+                </tr>
+              </thead>
+              <tbody id="alertsHistoryBody" class="divide-y divide-white/10 text-body-sm"></tbody>
+            </table>
+          </div>
+
+          <!-- Audit Log Table -->
+          <div id="auditTableWrap" hidden class="flex-1 overflow-auto glass-scroll">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-white/15 text-label-md text-on-surface-variant">
+                  <th class="py-2 px-3 font-semibold">Actor</th>
+                  <th class="py-2 px-3 font-semibold">Action</th>
+                  <th class="py-2 px-3 font-semibold">Target</th>
+                  <th class="py-2 px-3 font-semibold">Time</th>
+                </tr>
+              </thead>
+              <tbody id="auditHistoryBody" class="divide-y divide-white/10 text-body-sm"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Glass Side Panel: Full Alert Timeline -->
+        <aside id="timelinePanel" hidden aria-label="Full Alert Timeline" class="glass-panel w-[320px] p-3 flex flex-col gap-3">
+          <div class="flex items-center justify-between border-b border-white/15 pb-2">
+            <h2 id="tlTitle" class="font-orbitron text-title-sm font-bold text-secondary">AL-904 TIMELINE</h2>
+            <button id="btnCloseTl" type="button" aria-label="Close timeline" class="glass-chip w-7 h-7 flex items-center justify-center text-on-surface-variant hover:text-on-surface">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+          <div id="tlPerson" class="text-body-md font-semibold text-on-surface"></div>
+          <ul id="tlEvents" class="flex flex-col gap-2 pl-3 border-l border-primary/40 text-body-sm"></ul>
+        </aside>
+      </div>
+    </main>
+
+    <!-- BOTTOM STAT ROW -->
+    <footer class="absolute bottom-3 left-20 right-3 h-[72px] z-10 grid grid-cols-4 gap-2">
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">Closed Today</span>
+          <span class="font-orbitron text-[24px] font-bold text-status-online leading-tight">21</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-status-online" aria-hidden="true">task_alt</span>
+      </div>
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">Cancelled</span>
+          <span class="font-orbitron text-[24px] font-bold text-on-surface-variant leading-tight">3</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-on-surface-variant" aria-hidden="true">cancel</span>
+      </div>
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">Avg Response</span>
+          <span class="font-orbitron text-[24px] font-bold text-primary leading-tight">38 min</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">speed</span>
+      </div>
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">Duplicates Blocked</span>
+          <span class="font-orbitron text-[24px] font-bold text-secondary leading-tight">7</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-secondary" aria-hidden="true">filter_alt</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const ALERTS_HIST = [
+        { id: 'AL-904', box: 'BOX-009', person: 'Clara Chen', event: 'Oxygen', route: 'Cellular', pressed: '04:10', received: '04:10', resource: 'OXY-04', status: 'Closed' },
+        { id: 'AL-903', box: 'BOX-012', person: 'Victor Ortiz', event: 'Ventilator', route: 'Cellular', pressed: '03:45', received: '03:46', resource: 'GEN-02', status: 'Closed' },
+        { id: 'AL-902', box: 'BOX-024', person: 'Meera Nair', event: 'Cancel', route: 'Mesh', pressed: '03:20', received: '03:21', resource: '—', status: 'Cancelled' },
+        { id: 'AL-901', box: 'BOX-004', person: 'Liam O’Connor', event: 'Dialysis', route: 'Cellular', pressed: '02:50', received: '02:50', resource: 'AMB-01', status: 'Closed' },
+        { id: 'AL-900', box: 'BOX-018', person: 'Hannah Park', event: 'Wheelchair', route: 'Mesh', pressed: '02:15', received: '02:17', resource: 'TRN-03', status: 'Closed' },
+        { id: 'AL-899', box: 'BOX-029', person: 'Arthur Pendelton', event: 'Evacuation', route: 'Cellular', pressed: '01:40', received: '01:40', resource: 'RES-01', status: 'Closed' },
+        { id: 'AL-898', box: 'BOX-011', person: 'Nadia Al-Mansoor', event: 'Power Off', route: 'Mesh', pressed: '01:05', received: '01:06', resource: 'GEN-04', status: 'Closed' },
+        { id: 'AL-897', box: 'BOX-031', person: 'Priya Menon', event: 'Cancel', route: 'Cellular', pressed: '00:32', received: '00:32', resource: '—', status: 'Cancelled' }
+      ];
+
+      const AUDIT_HIST = [
+        { actor: 'Hari R.', action: 'Assigned GEN-03', target: 'BOX-007 · Marcus Thorne', time: '05:14' },
+        { actor: 'Admin · Kavya S.', action: 'Created admin account', target: 'Responder · Dev K.', time: '04:50' },
+        { actor: 'Hari R.', action: 'Changed household record', target: 'BOX-021 · Updated backup hours', time: '04:12' },
+        { actor: 'System', action: 'Blocked duplicate packet', target: 'BOX-014 · 30s dedup window', time: '03:58' },
+        { actor: 'Kavya S.', action: 'Marked resource unavailable', target: 'AMB-04 · Maintenance Bay 1', time: '03:30' }
+      ];
+
+      let query = '';
+
+      function renderAlerts() {
+        const tbody = document.getElementById('alertsHistoryBody');
+        const q = query.trim().toLowerCase();
+        const rows = ALERTS_HIST.filter(r => !q || r.id.toLowerCase().includes(q) || r.box.toLowerCase().includes(q) || r.person.toLowerCase().includes(q));
+        tbody.innerHTML = rows.map(r => {
+          const st = r.status === 'Closed'
+            ? `<span class="glass-chip px-2 py-0.5 text-[11px] font-semibold text-status-online">Closed</span>`
+            : `<span class="glass-chip px-2 py-0.5 text-[11px] font-medium text-on-surface-variant">Cancelled · withdrawn, kept in history</span>`;
+          return `
+            <tr data-al-id="${r.id}" class="his-row cursor-pointer hover:bg-white/5">
+              <td class="py-2.5 px-2 font-orbitron text-label-md text-primary">${r.id}</td>
+              <td class="py-2.5 px-2 font-orbitron text-label-md text-secondary">${r.box}</td>
+              <td class="py-2.5 px-2 font-semibold text-on-surface">${r.person}</td>
+              <td class="py-2.5 px-2 text-on-surface">${r.event}</td>
+              <td class="py-2.5 px-2 text-on-surface-variant">${r.route}</td>
+              <td class="py-2.5 px-2 tabular-nums text-on-surface-variant">${r.pressed}</td>
+              <td class="py-2.5 px-2 tabular-nums text-on-surface-variant">${r.received}</td>
+              <td class="py-2.5 px-2 font-orbitron text-label-md text-on-surface">${r.resource}</td>
+              <td class="py-2.5 px-2">${st}</td>
+            </tr>
+          `;
+        }).join('');
+
+        document.querySelectorAll('.his-row').forEach(row => {
+          row.addEventListener('click', () => {
+            const item = ALERTS_HIST.find(x => x.id === row.dataset.alId);
+            if (!item) return;
+            document.getElementById('tlTitle').textContent = `${item.id} TIMELINE`;
+            document.getElementById('tlPerson').textContent = `${item.box} · ${item.person} (${item.event})`;
+            document.getElementById('tlEvents').innerHTML = `
+              <li><span class="text-secondary font-orbitron text-[11px]">${item.pressed}</span> — Button pressed on remote (${item.route})</li>
+              <li><span class="text-secondary font-orbitron text-[11px]">${item.received}</span> — Received by Cloud Gateway</li>
+              <li><span class="text-secondary font-orbitron text-[11px]">${item.received}</span> — Resource ${item.resource} dispatched</li>
+              <li><span class="text-status-online font-orbitron text-[11px]">DONE</span> — Final status: ${item.status}</li>
+            `;
+            document.getElementById('timelinePanel').hidden = false;
+          });
+        });
+      }
+
+      function renderAudit() {
+        const tbody = document.getElementById('auditHistoryBody');
+        const q = query.trim().toLowerCase();
+        const rows = AUDIT_HIST.filter(r => !q || r.actor.toLowerCase().includes(q) || r.action.toLowerCase().includes(q) || r.target.toLowerCase().includes(q));
+        tbody.innerHTML = rows.map(r => `
+          <tr class="hover:bg-white/5">
+            <td class="py-2.5 px-3 font-semibold text-on-surface">${r.actor}</td>
+            <td class="py-2.5 px-3 text-primary">${r.action}</td>
+            <td class="py-2.5 px-3 text-on-surface-variant">${r.target}</td>
+            <td class="py-2.5 px-3 tabular-nums text-on-surface-variant">${r.time}</td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('tabAlerts').addEventListener('click', () => {
+        document.getElementById('tabAlerts').className = 'glass-chip-active px-3 py-1 text-label-md font-medium text-on-surface';
+        document.getElementById('tabAudit').className = 'glass-chip px-3 py-1 text-label-md font-medium text-on-surface hover:border-primary';
+        document.getElementById('alertsTableWrap').hidden = false;
+        document.getElementById('auditTableWrap').hidden = true;
+      });
+      document.getElementById('tabAudit').addEventListener('click', () => {
+        document.getElementById('tabAudit').className = 'glass-chip-active px-3 py-1 text-label-md font-medium text-on-surface';
+        document.getElementById('tabAlerts').className = 'glass-chip px-3 py-1 text-label-md font-medium text-on-surface hover:border-primary';
+        document.getElementById('alertsTableWrap').hidden = true;
+        document.getElementById('auditTableWrap').hidden = false;
+      });
+      document.getElementById('btnCloseTl').addEventListener('click', () => { document.getElementById('timelinePanel').hidden = true; });
+      document.getElementById('hisSearch').addEventListener('input', e => { query = e.target.value; renderAlerts(); renderAudit(); });
+
+      renderAlerts();
+      renderAudit();
+    })();
+
+    document.addEventListener('pointermove', (e) => {
+      const panel = e.target.closest('.glass-panel');
+      if (!panel) return;
+      const rect = panel.getBoundingClientRect();
+      panel.style.setProperty('--gx', `${e.clientX - rect.left}px`);
+      panel.style.setProperty('--gy', `${e.clientY - rect.top}px`);
+    });
+  </script>
+
+
+</body></html>

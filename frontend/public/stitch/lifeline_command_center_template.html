@@ -1,0 +1,954 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIORA — Emergency Triage Command Centre</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#05070A',
+        'surface-container-low': '#030507',
+        'surface-container': '#0B0F15',
+        'surface-container-high': '#131A24',
+        'on-surface': '#F8FAFC',
+        'on-surface-variant': '#94A3B8',
+        'primary': '#38BDF8',
+        'on-primary': '#082F49',
+        'primary-container': '#0C2D48',
+        'on-primary-container': '#BAE6FD',
+        'secondary': '#2DD4BF',
+        'on-secondary': '#042F2E',
+        'secondary-container': '#062C2B',
+        'on-secondary-container': '#99F6E4',
+        'outline': '#334155',
+        'outline-variant': '#1E293B',
+        'urgency-now': '#FF4D5E',
+        'on-urgency-now': '#3B0A12',
+        'urgency-now-container': '#3B0A12',
+        'on-urgency-now-container': '#FFDAD9',
+        'urgency-soon': '#F59E0B',
+        'on-urgency-soon': '#2E1B04',
+        'urgency-soon-container': '#2E1B04',
+        'on-urgency-soon-container': '#FDE68A',
+        'urgency-countdown': '#2DD4BF',
+        'on-urgency-countdown': '#042F2E',
+        'urgency-countdown-container': '#062C2B',
+        'on-urgency-countdown-container': '#99F6E4',
+        'urgency-urgent': '#A78BFA',
+        'on-urgency-urgent': '#22134A',
+        'urgency-urgent-container': '#22134A',
+        'on-urgency-urgent-container': '#EDE9FE',
+        'urgency-closed': '#64748B',
+        'on-urgency-closed': '#F8F9F9',
+        'status-online': '#34D399',
+        'on-status-online': '#022C22',
+        'status-online-container': '#062E24',
+        'on-status-online-container': '#A7F3D0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Orbitron"', 'sans-serif'],
+        'metric': ['"Orbitron"', 'sans-serif'],
+        'headline': ['"Orbitron"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '40px', letterSpacing: '1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '1px', fontWeight: '700' }],
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'metric-md': ['22px', { lineHeight: '28px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'metric-sm': ['16px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '1.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-transition': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --glass-fill: rgba(10, 20, 32, 0.38);
+      --glass-stroke: rgba(255, 255, 255, 0.24);
+      --glass-sheen-top: rgba(255, 255, 255, 0.14);
+      --glass-sheen-bottom: rgba(255, 255, 255, 0.03);
+      --glass-chip-fill: rgba(10, 22, 34, 0.40);
+      --accent: #2DB8FF;
+      --accent-soft: rgba(20, 110, 170, 0.38);
+      --teal: #2EC4D6;
+      --text-primary: #FFFFFF;
+      --text-secondary: #D4E2EE;
+      --urgency-now: #FF6B7A;
+      --urgency-soon: #FFB833;
+      --urgency-countdown: #2EC4D6;
+      --urgency-urgent: #C09BFF;
+      --online-green: #34D399;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #061019;
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+    }
+
+    .font-orbitron { font-family: 'Orbitron', sans-serif; }
+    .font-inter { font-family: 'Inter', sans-serif; }
+
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+
+    /* True translucent frosted glass over satellite map */
+    .glass-panel:not(.absolute):not(.fixed) { position: relative; }
+    .glass-panel {
+      background:
+        linear-gradient(135deg, var(--glass-sheen-top) 0%, var(--glass-sheen-bottom) 100%),
+        var(--glass-fill);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      border: 1px solid var(--glass-stroke);
+      border-radius: 16px;
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 220ms ease, box-shadow 220ms ease, background 220ms ease;
+    }
+
+    .glass-panel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(320px circle at var(--gx, 50%) var(--gy, 50%), rgba(45, 184, 255, 0.18), rgba(255, 255, 255, 0.08) 40%, transparent 72%);
+      transition: opacity 220ms ease;
+    }
+
+    .glass-panel:hover::after { opacity: 1; }
+
+    .glass-panel:hover {
+      border-color: rgba(45, 184, 255, 0.48);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.46), 0 0 22px rgba(45, 184, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+
+    footer .glass-panel:hover,
+    .alert-item.glass-panel:hover {
+      transform: translateY(-2px);
+    }
+
+    .glass-chip {
+      background-color: var(--glass-chip-fill);
+      backdrop-filter: blur(12px) saturate(140%);
+      -webkit-backdrop-filter: blur(12px) saturate(140%);
+      border: 1px solid var(--glass-stroke);
+      border-radius: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    button.glass-chip:hover,
+    a.glass-chip:hover,
+    .glass-chip.cursor-pointer:hover {
+      background-color: rgba(45, 184, 255, 0.22);
+      border-color: rgba(45, 184, 255, 0.62);
+      box-shadow: 0 0 16px rgba(45, 184, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      transform: translateY(-1px);
+    }
+
+    .glass-chip-active {
+      background-color: var(--accent-soft);
+      backdrop-filter: blur(16px) saturate(150%);
+      -webkit-backdrop-filter: blur(16px) saturate(150%);
+      border: 1.5px solid var(--accent);
+      border-radius: 12px;
+      box-shadow: 0 0 22px rgba(45, 184, 255, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 180ms ease;
+    }
+
+    .glass-chip-active:hover {
+      box-shadow: 0 0 28px rgba(45, 184, 255, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+
+    input.glass-chip, select.glass-chip {
+      background-color: rgba(10, 20, 32, 0.42) !important;
+      color: #FFFFFF !important;
+    }
+
+    /* Custom subtle scrollbar for floating panels */
+    .glass-scroll::-webkit-scrollbar { width: 4px; }
+    .glass-scroll::-webkit-scrollbar-track { background: transparent; }
+    .glass-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 9999px; }
+    [hidden] { display: none !important; }
+
+    /* Leaflet Satellite Map & Glass Controls */
+    #triageLeafletMap { background: #0B2538; }
+    #triageLeafletMap .leaflet-top.leaflet-right { top: 80px; right: 364px; }
+    #triageLeafletMap .leaflet-bottom.leaflet-right { bottom: 92px; right: 364px; }
+    .leaflet-control-zoom a {
+      background: rgba(10, 22, 34, 0.85) !important;
+      color: #FFFFFF !important;
+      border-color: rgba(255, 255, 255, 0.22) !important;
+      backdrop-filter: blur(12px);
+    }
+    .leaflet-control-zoom a:hover { background: rgba(45, 184, 255, 0.25) !important; color: #2DB8FF !important; }
+    .leaflet-control-attribution {
+      background: rgba(10, 22, 34, 0.78) !important;
+      color: rgba(255, 255, 255, 0.75) !important;
+      font-size: 9px !important;
+      padding: 2px 6px !important;
+      border-radius: 6px;
+    }
+    .leaflet-control-attribution a { color: #2EC4D6 !important; }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: rgba(10, 22, 34, 0.92) !important;
+      color: #FFFFFF !important;
+      border: 1px solid rgba(45, 184, 255, 0.45);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(16px);
+      border-radius: 12px !important;
+    }
+    .leaflet-popup-content { margin: 10px 12px !important; font-family: 'Inter', sans-serif; }
+    .leaflet-popup-close-button { color: rgba(255, 255, 255, 0.7) !important; }
+  </style>
+<script>(function(){try{const s=JSON.parse(sessionStorage.getItem("viora-session")||"null");if(!s||!s.access_token){location.replace("/stitch/viora_login.html");return}if(s.role==="family"&&!location.pathname.endsWith("viora_household_user_dashboard.html")){location.replace("/stitch/viora_household_user_dashboard.html")}else if(s.role!=="family"&&location.pathname.endsWith("viora_household_user_dashboard.html")){location.replace("/stitch/lifeline_command_center_template.html")}}catch{location.replace("/stitch/viora_login.html")}})();</script></head>
+<body class="antialiased selection:bg-primary selection:text-on-primary">
+  <div id="dashboard-root" class="relative w-full h-[1024px] min-h-[760px] overflow-hidden bg-surface" data-stitch-vh="h-[1024px]===h-screen">
+
+    <!-- FULL-SCREEN REALISTIC SATELLITE-HYBRID LEAFLET MAP -->
+    <div id="mapView" class="absolute inset-0 w-full h-full z-0">
+      <div id="triageLeafletMap" class="w-full h-full"></div>
+    </div>
+
+    <!-- OFFLINE / LIST VIEW OVERLAY (toggled by btnListView) -->
+    <div id="listViewOverlay" hidden class="absolute inset-0 z-20 bg-surface/85 backdrop-blur-xl flex items-center justify-center p-8">
+      <div class="glass-panel w-full max-w-[720px] p-5 flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-white/15 pb-3">
+          <span class="font-orbitron text-title-sm font-bold tracking-wider text-secondary">OFFLINE SATELLITE LIST FALLBACK</span>
+          <button id="btnCloseListView" type="button" class="glass-chip px-3 py-1 text-body-sm text-secondary hover:bg-white/20">Back to Map</button>
+        </div>
+        <div id="fallbackListRows" class="flex flex-col gap-2"></div>
+      </div>
+    </div>
+
+    <!-- TOP BAR (floating glass) -->
+    <header class="glass-panel absolute top-3 left-20 right-3 h-14 z-10 px-4 flex items-center">
+      <div class="flex items-center gap-4">
+        <span class="font-orbitron text-[22px] font-bold tracking-wider text-primary">VIORA</span>
+        <span class="text-body-sm text-on-surface-variant">High-Dependency Household Triage &amp; Rescue Dispatch</span>
+      </div>
+      <div class="flex-1"></div>
+      <div class="flex items-center gap-4">
+        <button id="tvConnection" type="button" class="glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-status-online">
+          <span id="connIcon" class="material-symbols-outlined text-[15px]" aria-hidden="true">cell_tower</span>
+          <span id="connText">Online via Cellular</span>
+        </button>
+        <span id="tvLastSynced" class="text-body-sm text-on-surface-variant">Last synced 2 min ago</span>
+        <span id="tvProfile" class="text-body-sm font-medium text-on-surface inline-flex items-center gap-2">
+          <span class="w-7 h-7 rounded-full glass-chip inline-flex items-center justify-center text-[11px] font-semibold text-primary">HR</span>
+          <span>Hari R. · Responder</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- LEFT ICON RAIL (floating glass, icon-only) -->
+    <nav aria-label="Command Navigation" class="glass-panel absolute top-3 left-3 bottom-3 w-14 z-10 py-3 flex flex-col items-center">
+      <a id="navTriage" href="/stitch/lifeline_command_center_template.html" title="Triage" aria-label="Triage" aria-current="page" class="nav-btn glass-chip-active w-10 h-10 flex items-center justify-center text-primary">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">diamond</span>
+      </a>
+      <a id="navCoverage" href="/stitch/lifeline_coverage.html" title="Coverage" aria-label="Coverage" class="nav-btn mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">radar</span>
+      </a>
+      <a id="navResources" href="/stitch/lifeline_resources.html" title="Resources" aria-label="Resources" class="nav-btn mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_shipping</span>
+      </a>
+      <a id="navDevices" href="/stitch/lifeline_devices.html" title="Devices" aria-label="Devices" class="nav-btn mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">cell_tower</span>
+      </a>
+      <a id="navHistory" href="/stitch/lifeline_history.html" title="History" aria-label="History" class="nav-btn mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">history</span>
+      </a>
+      <a id="navProfile" href="/stitch/lifeline_admin_profile.html" title="Admin Profile" aria-label="Admin Profile" class="nav-btn mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+      </a>
+      <div class="flex-1"></div>
+      <a id="navHelp" href="../lifeline-help/Help.html" title="VIORA Help" aria-label="VIORA Help" class="nav-btn w-11 py-1.5 rounded-lg flex flex-col items-center justify-center gap-0.5 text-urgency-urgent hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">help</span>
+        <span class="text-[9px] font-semibold tracking-wide leading-none">Help</span>
+      </a>
+    </nav>
+
+    <!-- RANKED ALERTS (floating glass panel, left) -->
+    <section aria-label="Ranked Alerts" class="glass-panel absolute top-20 left-20 bottom-24 w-[380px] z-10 p-2.5 flex flex-col">
+      <div class="flex items-center justify-between">
+        <h1 class="font-orbitron text-title-sm font-bold tracking-wider text-on-surface">RANKED ALERTS</h1>
+        <span id="tvActiveCount" class="glass-chip px-2 py-0.5 font-orbitron text-label-md font-bold text-primary">5 ACTIVE</span>
+      </div>
+
+      <div class="relative mt-1.5">
+        <span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+        <input id="etSearch" type="text" placeholder="Search box ID or name..." aria-label="Search box ID or name" class="glass-chip w-full h-9 pl-9 pr-3 text-[13px] text-on-surface placeholder:text-on-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      </div>
+
+      <!-- Filter chips -->
+      <div class="flex items-center gap-1.5 my-1.5 flex-wrap" role="group" aria-label="Filter alerts">
+        <button type="button" data-filter="all" class="filter-chip glass-chip-active px-2 py-0.5 text-label-md font-medium text-on-surface">All</button>
+        <button type="button" data-filter="now" class="filter-chip glass-chip px-2 py-0.5 text-label-md font-medium text-on-surface hover:border-primary">Now</button>
+        <button type="button" data-filter="soon" class="filter-chip glass-chip px-2 py-0.5 text-label-md font-medium text-on-surface hover:border-primary">Soon</button>
+        <button type="button" data-filter="countdown" class="filter-chip glass-chip px-2 py-0.5 text-label-md font-medium text-on-surface hover:border-primary">Countdown</button>
+        <button type="button" data-filter="urgent" class="filter-chip glass-chip px-2 py-0.5 text-label-md font-medium text-on-surface hover:border-primary">Urgent</button>
+      </div>
+
+      <!-- 5 Ranked Alert Cards -->
+      <div id="rankedAlertList" class="flex-1 overflow-y-auto glass-scroll pr-1 flex flex-col gap-1.5"></div>
+    </section>
+
+    <!-- MAP CONTROLS: List view toggle (centered in map gap) -->
+    <div class="pointer-events-none absolute top-[84px] left-[472px] right-[364px] z-10 flex justify-center">
+      <button id="btnListView" type="button" class="pointer-events-auto glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-secondary hover:bg-white/20 transition-colors">
+        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">view_list</span>
+        <span>List view</span>
+      </button>
+    </div>
+
+    <!-- URGENCY LEGEND (centered in map gap, bottom centre) -->
+    <div class="pointer-events-none absolute bottom-[104px] left-[472px] right-[364px] z-10 flex justify-center">
+      <div class="pointer-events-auto glass-panel px-4 py-2 flex items-center gap-3 whitespace-nowrap">
+        <span class="text-label-md text-on-surface-variant">Urgency:</span>
+        <span class="inline-flex items-center gap-1 text-label-md font-semibold text-urgency-now">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">emergency</span>
+          <span>NOW</span>
+        </span>
+        <span class="inline-flex items-center gap-1 text-label-md font-semibold text-urgency-soon">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>
+          <span>SOON</span>
+        </span>
+        <span class="inline-flex items-center gap-1 text-label-md font-semibold text-urgency-countdown">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">timer</span>
+          <span>COUNTDOWN</span>
+        </span>
+        <span class="inline-flex items-center gap-1 text-label-md font-semibold text-urgency-urgent">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">help</span>
+          <span>URGENT</span>
+        </span>
+        <span class="inline-flex items-center gap-1 text-label-md font-semibold text-[#94A3B8]">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+          <span>LOW / CLOSED</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- TELEMETRY (floating glass panel, right) -->
+    <aside aria-label="Household Telemetry" class="glass-panel absolute top-20 right-3 bottom-24 w-[340px] z-10 p-3 flex flex-col overflow-y-auto glass-scroll">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="tvTelemetryTitle" class="font-orbitron text-title-sm font-bold tracking-wider text-secondary">TELEMETRY: BOX-014</h2>
+        <span id="tvTelemetryUrgency" class="glass-chip px-2 py-1 inline-flex items-center gap-1 text-label-md font-bold text-urgency-now">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">emergency</span>
+          <span>NOW</span>
+        </span>
+      </div>
+
+      <h3 id="tvPersonName" class="mt-2 text-[18px] font-bold text-on-surface">Elena Vance</h3>
+      <p id="tvAddress" class="text-body-sm text-on-surface-variant">412 Harborview Rd, Fl 3 · Near Old Pier  (Saved GPS)</p>
+
+      <!-- 2-Column Telemetry Glass Grid -->
+      <div class="glass-panel mt-2 p-3 grid grid-cols-2 gap-x-3">
+        <span class="text-label-md text-on-surface-variant">Dependency</span>
+        <span class="text-label-md text-on-surface-variant">Can-Walk</span>
+        <span id="tvDependency" class="text-[13px] font-bold text-on-surface mb-2">Oxygen Concentrator</span>
+        <span id="tvCanWalk" class="text-[13px] font-bold text-on-surface mb-2">No (non-ambulatory)</span>
+
+        <span class="text-label-md text-on-surface-variant">Backup Hours</span>
+        <span class="text-label-md text-on-surface-variant">Mains / Outage</span>
+        <span id="tvBackupHours" class="text-[13px] font-bold text-primary mb-2">1.5h (estimate)</span>
+        <span id="tvMainsOutage" class="text-[13px] font-bold text-urgency-now mb-2">OFF · 25m</span>
+
+        <span class="text-label-md text-on-surface-variant">Box / Remote Batt</span>
+        <span class="text-label-md text-on-surface-variant">Contacts (2)</span>
+        <span id="tvBatt" class="text-[13px] font-bold text-on-surface">70% / 60%</span>
+        <span id="tvContacts" class="text-[13px] font-bold text-secondary">555-0194 · 555-0188</span>
+      </div>
+
+      <span class="mt-3 text-label-md text-on-surface-variant">Alert Timeline</span>
+      <div id="tvTimeline" class="mt-1 text-body-sm text-on-surface leading-5 whitespace-pre-line">05:02  POWER_OFF detected (mains lost)
+05:18  OXYGEN button pressed via Cellular</div>
+
+      <div class="flex-1 min-h-4"></div>
+
+      <label for="spResource" class="text-[13px] font-bold text-on-surface mb-1">Assign Resource</label>
+      <select id="spResource" class="glass-chip w-full h-11 px-3 text-[13px] text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <option value="Oxygen Cylinder" selected class="bg-surface-container text-on-surface">Oxygen Cylinder</option>
+        <option value="Generator" class="bg-surface-container text-on-surface">Generator</option>
+        <option value="Ambulance" class="bg-surface-container text-on-surface">Ambulance</option>
+        <option value="Rescue Team" class="bg-surface-container text-on-surface">Rescue Team</option>
+      </select>
+
+      <button id="btnAssign" type="button" class="mt-2 w-full h-[52px] rounded-lg bg-primary text-on-primary font-semibold text-[15px] shadow-[0_0_24px_rgba(45,184,255,0.4)] hover:brightness-110 transition-all inline-flex items-center justify-center gap-2">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
+        <span>Assign</span>
+      </button>
+
+      <span class="mt-2 mb-1 text-label-md text-on-surface-variant">Status</span>
+      <div id="statusRow" class="grid grid-cols-4 gap-1"></div>
+    </aside>
+
+    <!-- BOTTOM STAT ROW (4 floating glass tiles) -->
+    <footer class="absolute bottom-3 left-20 right-3 h-[72px] z-10 grid grid-cols-4 gap-2">
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">Active Alerts</span>
+          <span id="statActive" class="font-orbitron text-[24px] font-bold text-primary leading-tight">5</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">notifications_active</span>
+      </div>
+
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">Now (Critical)</span>
+          <span id="statCritical" class="font-orbitron text-[24px] font-bold text-urgency-now leading-tight">2</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-urgency-now" aria-hidden="true">emergency</span>
+      </div>
+
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">Resources Available</span>
+          <span id="statResources" class="font-orbitron text-[24px] font-bold text-secondary leading-tight">9</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-secondary" aria-hidden="true">local_shipping</span>
+      </div>
+
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">Avg Time to Spare</span>
+          <span id="statSpare" class="font-orbitron text-[24px] font-bold text-on-surface leading-tight">1h 42m</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-on-surface-variant" aria-hidden="true">timer</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const URGENCY = {
+        now: { label: 'NOW', color: '#FF4D5E', icon: 'emergency' },
+        soon: { label: 'SOON', color: '#FFB833', icon: 'schedule' },
+        countdown: { label: 'COUNTDOWN', color: '#2EC4D6', icon: 'timer' },
+        urgent: { label: 'URGENT', color: '#C09BFF', icon: 'help' },
+        closed: { label: 'LOW / CLOSED', color: '#94A3B8', icon: 'check_circle' }
+      };
+
+      const HQ = { lat: 13.0385, lng: 80.2330, label: 'Harbor Dispatch HQ' };
+
+      const ALERTS = [
+        {
+          id: 'al-1',
+          boxId: 'BOX-014',
+          route: 'Cellular',
+          urgency: 'now',
+          need: 'Oxygen',
+          needIcon: 'air',
+          name: 'Elena Vance',
+          spare: '1h 20m',
+          reason: 'Oxygen request, 1.5h backup left, travel 20 min',
+          address: '412 Harborview Rd, Fl 3 · Near Old Pier  (Saved GPS)',
+          dependency: 'Oxygen Concentrator',
+          canWalk: 'No (non-ambulatory)',
+          backupHours: '1.5h (estimate)',
+          mainsOutage: 'OFF · 25m',
+          batt: '70% / 60%',
+          contacts: '555-0194 · 555-0188',
+          timeline: '05:02  POWER_OFF detected (mains lost)\n05:18  OXYGEN button pressed via Cellular',
+          defaultResource: 'Oxygen Cylinder',
+          statusIdx: 0,
+          lat: 13.0412,
+          lng: 80.2410
+        },
+        {
+          id: 'al-2',
+          boxId: 'BOX-007',
+          route: 'Cellular',
+          urgency: 'now',
+          need: 'Ventilator',
+          needIcon: 'pulmonology',
+          name: 'Marcus Thorne',
+          spare: '0h 38m',
+          reason: 'Ventilator priority, 0.8h backup left, travel 15 min',
+          address: '89 Cedar Ln, Fl 1 · Opp. Metro Gate  (Live GPS)',
+          dependency: 'Home Ventilator',
+          canWalk: 'No (bedbound)',
+          backupHours: '0.8h (estimate)',
+          mainsOutage: 'OFF · 42m',
+          batt: '54% / 80%',
+          contacts: '555-0142 · 555-0109',
+          timeline: '04:55  POWER_OFF detected (mains lost)\n05:14  VENTILATOR button · Generator queued',
+          defaultResource: 'Generator',
+          statusIdx: 1,
+          lat: 13.0338,
+          lng: 80.2145
+        },
+        {
+          id: 'al-3',
+          boxId: 'BOX-021',
+          route: 'Mesh',
+          urgency: 'soon',
+          need: 'Dialysis',
+          needIcon: 'water_drop',
+          name: 'Sora Takahashi',
+          spare: '2h 15m',
+          reason: 'Dialysis due in 2.5h, mains off, travel 25 min',
+          address: '1204 Bay St, Fl 2 · Behind Market  (Saved GPS)',
+          dependency: 'Peritoneal Dialysis',
+          canWalk: 'Assisted',
+          backupHours: '2.5h (estimate)',
+          mainsOutage: 'OFF · 18m',
+          batt: '82% / 75%',
+          contacts: '555-0178 · 555-0121',
+          timeline: '05:05  POWER_OFF via Mesh relay\n05:16  DIALYSIS button received',
+          defaultResource: 'Ambulance',
+          statusIdx: 0,
+          lat: 13.0525,
+          lng: 80.2560
+        },
+        {
+          id: 'al-4',
+          boxId: 'BOX-003',
+          route: 'Cellular',
+          urgency: 'countdown',
+          need: 'Wheelchair',
+          needIcon: 'accessible',
+          name: 'David Kowalski',
+          spare: '3h 45m',
+          reason: 'Wheelchair lift offline, 4.0h backup, travel 18 min',
+          address: '550 Oakridge Ave, Fl 6 · Block C  (Saved GPS)',
+          dependency: 'Power Wheelchair',
+          canWalk: 'No (non-ambulatory)',
+          backupHours: '4.0h (estimate)',
+          mainsOutage: 'OFF · 12m',
+          batt: '90% / 85%',
+          contacts: '555-0119 · 555-0133',
+          timeline: '05:10  POWER_OFF detected\n05:22  WHEELCHAIR button pressed',
+          defaultResource: 'Rescue Team',
+          statusIdx: 0,
+          lat: 13.0210,
+          lng: 80.2280
+        },
+        {
+          id: 'al-5',
+          boxId: 'BOX-019',
+          route: 'Mesh',
+          urgency: 'urgent',
+          need: 'Power Off',
+          needIcon: 'power_off',
+          name: 'Unregistered / Incomplete',
+          spare: 'Unknown',
+          reason: 'Missing backup hours and contacts, mesh packet only',
+          address: '218 Pinehurst Ct · Unconfirmed  (Live GPS)',
+          dependency: 'Unconfirmed',
+          canWalk: 'Unknown',
+          backupHours: 'Unknown (estimate)',
+          mainsOutage: 'OFF · 31m',
+          batt: '38% / --',
+          contacts: 'Missing · Urgent',
+          timeline: '05:11  Mesh packet BOX|019 received\n05:20  Flagged URGENT (missing details)',
+          defaultResource: 'Rescue Team',
+          statusIdx: 0,
+          lat: 13.0148,
+          lng: 80.1985
+        }
+      ];
+
+      const STEPS = ['New', 'Assigned', 'Reached', 'Closed'];
+      let selectedId = 'al-1';
+      let activeFilter = 'all';
+      let searchQuery = '';
+      let resourcesAvailable = 9;
+      let offlineMesh = false;
+
+      const listEl = document.getElementById('rankedAlertList');
+      const fallbackRowsEl = document.getElementById('fallbackListRows');
+
+      // Initialize Realistic Satellite-Hybrid Leaflet Map
+      const map = L.map('triageLeafletMap', {
+        zoomControl: false,
+        attributionControl: true
+      });
+      L.control.zoom({ position: 'topright' }).addTo(map);
+
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+        maxZoom: 18
+      }).addTo(map);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18,
+        opacity: 0.85
+      }).addTo(map);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18,
+        opacity: 0.95
+      }).addTo(map);
+
+      const routeLayer = L.layerGroup().addTo(map);
+      const markerLayer = L.layerGroup().addTo(map);
+      const markersById = {};
+      let mapInitialized = false;
+
+      function getEffectiveUrgency(a) {
+        return a.statusIdx === 3 ? URGENCY.closed : URGENCY[a.urgency];
+      }
+
+      function getFiltered() {
+        return ALERTS.filter(a => {
+          const matchFilter = activeFilter === 'all' || a.urgency === activeFilter;
+          const q = searchQuery.trim().toLowerCase();
+          const matchQuery = !q || a.boxId.toLowerCase().includes(q) || a.name.toLowerCase().includes(q);
+          return matchFilter && matchQuery;
+        });
+      }
+
+      function renderCards() {
+        const filtered = getFiltered();
+        document.getElementById('tvActiveCount').textContent = `${filtered.length} ACTIVE`;
+        document.getElementById('statActive').textContent = String(filtered.length);
+        document.getElementById('statCritical').textContent = String(filtered.filter(a => a.urgency === 'now' && a.statusIdx !== 3).length);
+
+        listEl.innerHTML = filtered.map(a => {
+          const u = getEffectiveUrgency(a);
+          const isSelected = a.id === selectedId;
+          const cardClass = isSelected ? 'glass-chip-active' : 'glass-panel';
+          return `
+            <div role="button" tabindex="0" data-id="${a.id}"
+              class="alert-item ${cardClass} p-2 flex flex-col cursor-pointer transition-all hover:border-primary/80">
+              <div class="flex items-center">
+                <span class="glass-chip px-2 py-0.5 inline-flex items-center gap-1 text-[10px] font-bold" style="color:${u.color}">
+                  <span class="material-symbols-outlined text-[12px]" aria-hidden="true">${u.icon}</span>
+                  <span>${u.label}</span>
+                </span>
+                <span class="glass-chip ml-1.5 px-2 py-0.5 text-[10px] font-medium text-secondary whitespace-nowrap">${a.boxId} · ${a.route}</span>
+                <span class="flex-1"></span>
+                <span class="inline-flex items-center gap-1 text-[12px] text-on-surface">
+                  <span class="material-symbols-outlined text-[14px] text-secondary" aria-hidden="true">${a.needIcon}</span>
+                  <span>${a.need}</span>
+                </span>
+              </div>
+              <div class="mt-1 flex items-center gap-1.5">
+                <span class="flex-1 text-[14px] font-bold text-on-surface truncate">${a.name}</span>
+                <span class="text-[11px] text-on-surface-variant">Spare:</span>
+                <span class="font-orbitron text-[15px] font-bold text-primary tabular-nums">${a.spare}</span>
+              </div>
+              <p class="mt-0.5 text-[11px] text-on-surface-variant leading-snug">${a.reason}</p>
+            </div>
+          `;
+        }).join('');
+
+        document.querySelectorAll('.alert-item').forEach(el => {
+          el.addEventListener('click', () => selectAlert(el.dataset.id, true));
+          el.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              selectAlert(el.dataset.id, true);
+            }
+          });
+        });
+      }
+
+      function renderPins(fitMap) {
+        routeLayer.clearLayers();
+        markerLayer.clearLayers();
+        Object.keys(markersById).forEach(k => delete markersById[k]);
+
+        const filtered = getFiltered();
+        const bounds = [[HQ.lat, HQ.lng]];
+
+        // Harbor Dispatch HQ Marker
+        const hqIcon = L.divIcon({
+          className: '',
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+          html: `<div style="width:28px;height:28px;border-radius:50%;background:rgba(10,22,34,0.9);border:2px solid #2EC4D6;box-shadow:0 0 14px rgba(46,196,214,0.85);display:flex;align-items:center;justify-content:center;">
+            <span class="material-symbols-outlined" style="font-size:15px;color:#2EC4D6;">local_shipping</span>
+          </div>`
+        });
+        L.marker([HQ.lat, HQ.lng], { icon: hqIcon })
+          .bindPopup(`<div style="min-width:160px"><div style="font-family:Orbitron,sans-serif;font-weight:700;color:#2EC4D6;font-size:12px;">DISPATCH HQ</div><div style="font-size:11px;color:rgba(255,255,255,0.8);margin-top:2px;">Harbor Rescue Staging · 9 units ready</div></div>`)
+          .addTo(markerLayer);
+
+        // Selected danger zone highlight
+        const selected = filtered.find(a => a.id === selectedId) || filtered[0];
+        if (selected) {
+          const selU = getEffectiveUrgency(selected);
+          L.circle([selected.lat, selected.lng], {
+            radius: 420,
+            color: selU.color,
+            weight: 1.5,
+            dashArray: '5 5',
+            fillColor: selU.color,
+            fillOpacity: 0.16
+          }).addTo(routeLayer);
+        }
+
+        // Alert markers & dashed rescue connection lines
+        filtered.forEach(a => {
+          const u = getEffectiveUrgency(a);
+          const isSelected = a.id === selectedId;
+          bounds.push([a.lat, a.lng]);
+
+          L.polyline([[HQ.lat, HQ.lng], [a.lat, a.lng]], {
+            color: isSelected ? '#2DB8FF' : u.color,
+            weight: isSelected ? 2.8 : 1.8,
+            opacity: isSelected ? 0.95 : 0.72,
+            dashArray: '6 5'
+          }).addTo(routeLayer);
+
+          const pinHtml = `
+            <div style="position:relative;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);cursor:pointer;">
+              ${isSelected ? `<span class="animate-ping" style="position:absolute;top:-6px;width:44px;height:44px;border-radius:9999px;background:${u.color};opacity:0.45;pointer-events:none;"></span>` : ''}
+              <span style="position:relative;width:${isSelected ? 34 : 30}px;height:${isSelected ? 34 : 30}px;border-radius:9999px;display:flex;align-items:center;justify-content:center;background:${u.color};border:2px solid ${isSelected ? '#FFFFFF' : 'rgba(255,255,255,0.85)'};box-shadow:0 0 ${isSelected ? 20 : 12}px ${u.color}, 0 2px 8px rgba(0,0,0,0.65);">
+                <span class="material-symbols-outlined" style="font-size:${isSelected ? 17 : 15}px;color:#06121C;">${a.needIcon}</span>
+              </span>
+              <span style="margin-top:3px;padding:1px 7px;border-radius:8px;background:rgba(8,18,28,0.86);backdrop-filter:blur(8px);border:1px solid ${isSelected ? '#2DB8FF' : 'rgba(255,255,255,0.28)'};font-family:Orbitron,sans-serif;font-size:10px;font-weight:700;color:#FFFFFF;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.6);">
+                ${a.boxId}
+              </span>
+            </div>
+          `;
+
+          const icon = L.divIcon({
+            className: '',
+            iconSize: [0, 0],
+            iconAnchor: [0, 0],
+            popupAnchor: [0, -22],
+            html: pinHtml
+          });
+
+          const popupHtml = `
+            <div style="min-width:210px;line-height:1.45;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+                <span style="font-family:Orbitron,sans-serif;font-weight:700;font-size:12px;color:#2DB8FF;">${a.boxId}</span>
+                <span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,0.08);color:${u.color};">${u.label}</span>
+              </div>
+              <div style="font-weight:600;font-size:13px;color:#FFFFFF;">${a.name}</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.72);margin-top:2px;">${a.address}</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12);font-size:11px;">
+                <div><span style="color:rgba(255,255,255,0.55);">Need:</span> <strong style="color:#FFFFFF;">${a.need}</strong></div>
+                <div><span style="color:rgba(255,255,255,0.55);">Spare:</span> <strong style="color:${u.color};">${a.spare}</strong></div>
+                <div><span style="color:rgba(255,255,255,0.55);">Route:</span> ${a.route}</div>
+                <div><span style="color:rgba(255,255,255,0.55);">GPS:</span> ${a.lat.toFixed(3)}, ${a.lng.toFixed(3)}</div>
+              </div>
+            </div>
+          `;
+
+          const marker = L.marker([a.lat, a.lng], { icon })
+            .bindPopup(popupHtml)
+            .addTo(markerLayer);
+
+          marker.on('click', () => {
+            if (selectedId !== a.id) {
+              selectAlert(a.id, false);
+            }
+          });
+          markersById[a.id] = marker;
+        });
+
+        if (fitMap || !mapInitialized) {
+          map.fitBounds(bounds, {
+            paddingTopLeft: [480, 100],
+            paddingBottomRight: [370, 115],
+            maxZoom: 14
+          });
+          mapInitialized = true;
+        }
+
+        fallbackRowsEl.innerHTML = filtered.map(a => {
+          const u = getEffectiveUrgency(a);
+          return `
+            <button type="button" data-fb-id="${a.id}"
+              class="${a.id === selectedId ? 'glass-chip-active' : 'glass-chip'} w-full px-3 py-2 flex items-center justify-between text-left">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-bold" style="color:${u.color}">${u.label}</span>
+                <span class="font-orbitron text-[12px] text-secondary">${a.boxId}</span>
+                <span class="text-[13px] text-on-surface font-medium">${a.name}</span>
+              </div>
+              <span class="text-body-sm text-on-surface-variant">${a.spare}</span>
+            </button>
+          `;
+        }).join('');
+
+        document.querySelectorAll('[data-fb-id]').forEach(row => {
+          row.addEventListener('click', () => {
+            selectAlert(row.dataset.fbId, true);
+            document.getElementById('listViewOverlay').hidden = true;
+          });
+        });
+      }
+
+      function renderTelemetry() {
+        const a = ALERTS.find(item => item.id === selectedId) || ALERTS[0];
+        const u = getEffectiveUrgency(a);
+
+        document.getElementById('tvTelemetryTitle').textContent = `TELEMETRY: ${a.boxId}`;
+        const urgBadge = document.getElementById('tvTelemetryUrgency');
+        urgBadge.style.color = u.color;
+        urgBadge.innerHTML = `<span class="material-symbols-outlined text-[14px]" aria-hidden="true">${u.icon}</span><span>${u.label}</span>`;
+
+        document.getElementById('tvPersonName').textContent = a.name;
+        document.getElementById('tvAddress').textContent = a.address;
+        document.getElementById('tvDependency').textContent = a.dependency;
+        document.getElementById('tvCanWalk').textContent = a.canWalk;
+        document.getElementById('tvBackupHours').textContent = a.backupHours;
+        document.getElementById('tvMainsOutage').textContent = a.mainsOutage;
+        document.getElementById('tvBatt').textContent = a.batt;
+        document.getElementById('tvContacts').textContent = a.contacts;
+        document.getElementById('tvTimeline').textContent = a.timeline;
+        document.getElementById('spResource').value = a.defaultResource;
+
+        document.getElementById('statusRow').innerHTML = STEPS.map((step, idx) => {
+          const isCurrent = idx === a.statusIdx;
+          const cls = isCurrent ? 'glass-chip-active text-on-surface font-semibold' : 'glass-chip text-on-surface-variant';
+          return `<span class="${cls} py-1 text-center text-[11px]">${step}</span>`;
+        }).join('');
+      }
+
+      function selectAlert(id, openPopup) {
+        selectedId = id;
+        renderCards();
+        renderPins(false);
+        renderTelemetry();
+        if (openPopup && markersById[id]) {
+          markersById[id].openPopup();
+        }
+      }
+
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter;
+          document.querySelectorAll('.filter-chip').forEach(c => {
+            const active = c.dataset.filter === activeFilter;
+            c.className = active
+              ? 'filter-chip glass-chip-active px-2 py-0.5 text-label-md font-medium text-on-surface'
+              : 'filter-chip glass-chip px-2 py-0.5 text-label-md font-medium text-on-surface hover:border-primary';
+          });
+          renderCards();
+          renderPins(true);
+        });
+      });
+
+      document.getElementById('etSearch').addEventListener('input', e => {
+        searchQuery = e.target.value;
+        renderCards();
+        renderPins(true);
+      });
+
+      document.getElementById('btnListView').addEventListener('click', () => {
+        document.getElementById('listViewOverlay').hidden = false;
+      });
+      document.getElementById('btnCloseListView').addEventListener('click', () => {
+        document.getElementById('listViewOverlay').hidden = true;
+      });
+
+      document.getElementById('tvConnection').addEventListener('click', () => {
+        offlineMesh = !offlineMesh;
+        const el = document.getElementById('tvConnection');
+        const icon = document.getElementById('connIcon');
+        const text = document.getElementById('connText');
+        if (offlineMesh) {
+          el.style.color = '#FFB020';
+          icon.textContent = 'router';
+          text.textContent = 'Offline via Mesh';
+        } else {
+          el.style.color = '#2ECC8F';
+          icon.textContent = 'cell_tower';
+          text.textContent = 'Online via Cellular';
+        }
+      });
+
+      document.getElementById('btnAssign').addEventListener('click', () => {
+        const a = ALERTS.find(item => item.id === selectedId);
+        if (!a) return;
+        const res = document.getElementById('spResource').value;
+        if (a.statusIdx < 1) {
+          a.statusIdx = 1;
+          if (resourcesAvailable > 0) {
+            resourcesAvailable -= 1;
+            document.getElementById('statResources').textContent = String(resourcesAvailable);
+          }
+        }
+        a.timeline += `\n05:24  ${res} assigned by Hari R.`;
+        renderTelemetry();
+        renderPins(false);
+      });
+
+      renderCards();
+      renderPins(true);
+      renderTelemetry();
+    })();
+
+    document.addEventListener('pointermove', (e) => {
+      const panel = e.target.closest('.glass-panel');
+      if (!panel) return;
+      const rect = panel.getBoundingClientRect();
+      panel.style.setProperty('--gx', `${e.clientX - rect.left}px`);
+      panel.style.setProperty('--gy', `${e.clientY - rect.top}px`);
+    });
+  </script>
+
+
+</body></html>

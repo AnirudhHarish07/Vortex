@@ -25,8 +25,8 @@ export default function Login({ onLogin }) {
       <div className="card auth-card">
         <div className="auth-head">
           <div className="brand-mark big"><Icon name="pulse" size={26} /></div>
-          <h1>LifeLine</h1>
-          <p>Disaster response for people who can’t wait</p>
+          <h1>VIORA</h1>
+          <p>Emergency response command centre</p>
         </div>
         <div className="seg wide">
           <button type="button" className={kind === 'official' ? 'on' : ''} onClick={() => { setKind('official'); setError('') }}>Responder / Admin</button>
@@ -43,6 +43,7 @@ export default function Login({ onLogin }) {
           <button className="btn pri block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>
         <div className="auth-foot">
+          <div className="auth-links"><a className="link" href="#/forgot-password">Forgot password?</a><a className="link" href="#/household-signup">Create household account</a></div>
           Not registered and need help? <a className="link" href="#/help">Send a quick help request</a>
           <span className="muted">LifeLine does not replace emergency services. In danger, call 112.</span>
         </div>

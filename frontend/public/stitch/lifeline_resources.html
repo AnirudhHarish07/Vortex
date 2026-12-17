@@ -1,0 +1,1004 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIORA — Resources &amp; Dispatch Assignments</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#05070A',
+        'surface-container-low': '#030507',
+        'surface-container': '#0B0F15',
+        'surface-container-high': '#131A24',
+        'on-surface': '#F8FAFC',
+        'on-surface-variant': '#94A3B8',
+        'primary': '#38BDF8',
+        'on-primary': '#082F49',
+        'primary-container': '#0C2D48',
+        'on-primary-container': '#BAE6FD',
+        'secondary': '#2DD4BF',
+        'on-secondary': '#042F2E',
+        'secondary-container': '#062C2B',
+        'on-secondary-container': '#99F6E4',
+        'outline': '#334155',
+        'outline-variant': '#1E293B',
+        'urgency-now': '#FF4D5E',
+        'on-urgency-now': '#3B0A12',
+        'urgency-now-container': '#3B0A12',
+        'on-urgency-now-container': '#FFDAD9',
+        'urgency-soon': '#F59E0B',
+        'on-urgency-soon': '#2E1B04',
+        'urgency-soon-container': '#2E1B04',
+        'on-urgency-soon-container': '#FDE68A',
+        'urgency-countdown': '#2DD4BF',
+        'on-urgency-countdown': '#042F2E',
+        'urgency-countdown-container': '#062C2B',
+        'on-urgency-countdown-container': '#99F6E4',
+        'urgency-urgent': '#A78BFA',
+        'on-urgency-urgent': '#22134A',
+        'urgency-urgent-container': '#22134A',
+        'on-urgency-urgent-container': '#EDE9FE',
+        'urgency-closed': '#64748B',
+        'on-urgency-closed': '#F8F9F9',
+        'status-online': '#34D399',
+        'on-status-online': '#022C22',
+        'status-online-container': '#062E24',
+        'on-status-online-container': '#A7F3D0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Orbitron"', 'sans-serif'],
+        'metric': ['"Orbitron"', 'sans-serif'],
+        'headline': ['"Orbitron"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '40px', letterSpacing: '1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '1px', fontWeight: '700' }],
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'metric-md': ['22px', { lineHeight: '28px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'metric-sm': ['16px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '1.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-transition': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --glass-fill: rgba(10, 20, 32, 0.42);
+      --glass-stroke: rgba(255, 255, 255, 0.24);
+      --glass-sheen-top: rgba(255, 255, 255, 0.14);
+      --glass-sheen-bottom: rgba(255, 255, 255, 0.03);
+      --glass-chip-fill: rgba(10, 22, 34, 0.42);
+      --accent: #2DB8FF;
+      --accent-soft: rgba(20, 110, 170, 0.38);
+    }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background-color: #061019; color: #FFFFFF; font-family: 'Inter', sans-serif; overflow: hidden;
+    }
+    .font-orbitron { font-family: 'Orbitron', sans-serif; }
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .glass-panel:not(.absolute):not(.fixed) { position: relative; }
+    .glass-panel {
+      background: linear-gradient(135deg, var(--glass-sheen-top) 0%, var(--glass-sheen-bottom) 100%), var(--glass-fill);
+      backdrop-filter: blur(18px) saturate(145%); -webkit-backdrop-filter: blur(18px) saturate(145%);
+      border: 1px solid var(--glass-stroke); border-radius: 16px;
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 220ms ease, box-shadow 220ms ease;
+    }
+    .glass-panel::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+      background: radial-gradient(320px circle at var(--gx, 50%) var(--gy, 50%), rgba(45, 184, 255, 0.18), rgba(255, 255, 255, 0.08) 40%, transparent 72%);
+      transition: opacity 220ms ease;
+    }
+    .glass-panel:hover::after { opacity: 1; }
+    .glass-panel:hover {
+      border-color: rgba(45, 184, 255, 0.48);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.46), 0 0 22px rgba(45, 184, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    article.glass-panel:hover, footer .glass-panel:hover { transform: translateY(-2px); }
+    .glass-chip {
+      background-color: var(--glass-chip-fill); backdrop-filter: blur(12px) saturate(140%); -webkit-backdrop-filter: blur(12px) saturate(140%);
+      border: 1px solid var(--glass-stroke); border-radius: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+    }
+    button.glass-chip:hover, a.glass-chip:hover {
+      background-color: rgba(45, 184, 255, 0.22); border-color: rgba(45, 184, 255, 0.62);
+      box-shadow: 0 0 16px rgba(45, 184, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      transform: translateY(-1px);
+    }
+    .glass-chip-active {
+      background-color: var(--accent-soft); backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%);
+      border: 1.5px solid var(--accent); border-radius: 12px;
+      box-shadow: 0 0 22px rgba(45, 184, 255, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 180ms ease;
+    }
+    .glass-chip-active:hover { box-shadow: 0 0 28px rgba(45, 184, 255, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.32); }
+    .glass-scroll::-webkit-scrollbar { width: 4px; }
+    .glass-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 9999px; }
+
+    /* Satellite-Hybrid Leaflet Theme */
+    #resLeafletMap { background: #0B1B26; }
+    .leaflet-control-zoom a {
+      background: rgba(10, 22, 34, 0.88) !important;
+      color: #FFFFFF !important;
+      border-color: rgba(255, 255, 255, 0.2) !important;
+      backdrop-filter: blur(12px);
+    }
+    .leaflet-control-zoom a:hover { background: rgba(45, 184, 255, 0.25) !important; color: #2DB8FF !important; }
+    .leaflet-control-attribution {
+      background: rgba(6, 16, 25, 0.78) !important;
+      color: rgba(255, 255, 255, 0.6) !important;
+      font-size: 9px !important;
+      padding: 1px 6px !important;
+    }
+    .leaflet-control-attribution a { color: #2EC4D6 !important; }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: rgba(10, 22, 34, 0.92) !important;
+      color: #FFFFFF !important;
+      border: 1px solid rgba(45, 184, 255, 0.45);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(16px);
+      border-radius: 12px !important;
+    }
+    .leaflet-popup-content { margin: 10px 12px !important; font-family: 'Inter', sans-serif; }
+    .leaflet-popup-close-button { color: rgba(255, 255, 255, 0.7) !important; }
+  </style>
+<script>(function(){try{const s=JSON.parse(sessionStorage.getItem("viora-session")||"null");if(!s||!s.access_token){location.replace("/stitch/viora_login.html");return}if(s.role==="family"&&!location.pathname.endsWith("viora_household_user_dashboard.html")){location.replace("/stitch/viora_household_user_dashboard.html")}else if(s.role!=="family"&&location.pathname.endsWith("viora_household_user_dashboard.html")){location.replace("/stitch/lifeline_command_center_template.html")}}catch{location.replace("/stitch/viora_login.html")}})();</script></head>
+<body class="antialiased selection:bg-primary selection:text-on-primary">
+  <div id="dashboard-root" class="relative w-full h-[1024px] min-h-[760px] overflow-hidden bg-surface" data-stitch-vh="h-[1024px]===h-screen">
+
+    <!-- FULL-SCREEN DARK SATELLITE / MESH BACKDROP -->
+    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full block">
+        <defs>
+          <radialGradient id="resBg" cx="55%" cy="45%" r="65%">
+            <stop offset="0%" stop-color="#0E344D"></stop>
+            <stop offset="55%" stop-color="#081C2C"></stop>
+            <stop offset="100%" stop-color="#040C14"></stop>
+          </radialGradient>
+          <radialGradient id="resGlow1" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#2DB8FF" stop-opacity="0.34"></stop>
+            <stop offset="100%" stop-color="#2DB8FF" stop-opacity="0"></stop>
+          </radialGradient>
+          <radialGradient id="resGlow2" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#2EC4D6" stop-opacity="0.28"></stop>
+            <stop offset="100%" stop-color="#2EC4D6" stop-opacity="0"></stop>
+          </radialGradient>
+          <pattern id="resGrid" width="72" height="72" patternUnits="userSpaceOnUse">
+            <path d="M 72 0 L 0 0 0 72" fill="none" stroke="#2EC4D6" stroke-opacity="0.10" stroke-width="0.8"></path>
+          </pattern>
+        </defs>
+        <rect width="1440" height="900" fill="url(#resBg)"></rect>
+        <circle cx="300" cy="250" r="360" fill="url(#resGlow1)"></circle>
+        <circle cx="1140" cy="620" r="420" fill="url(#resGlow2)"></circle>
+        <rect width="1440" height="900" fill="url(#resGrid)"></rect>
+      </svg>
+    </div>
+
+    <!-- TOP BAR -->
+    <header class="glass-panel absolute top-3 left-20 right-3 h-14 z-10 px-4 flex items-center">
+      <div class="flex items-center gap-4">
+        <span class="font-orbitron text-[22px] font-bold tracking-wider text-primary">VIORA</span>
+        <span class="text-body-sm text-on-surface-variant">High-Dependency Household Triage &amp; Rescue Dispatch</span>
+      </div>
+      <div class="flex-1"></div>
+      <div class="flex items-center gap-4">
+        <span class="glass-chip px-3 py-1 inline-flex items-center gap-1.5 text-label-md font-medium text-status-online">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">cell_tower</span>
+          <span>Online via Cellular</span>
+        </span>
+        <span class="text-body-sm text-on-surface-variant">Last synced 2 min ago</span>
+        <span class="text-body-sm font-medium text-on-surface inline-flex items-center gap-2">
+          <span class="w-7 h-7 rounded-full glass-chip inline-flex items-center justify-center text-[11px] font-semibold text-primary">HR</span>
+          <span>Hari R. · Responder</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- LEFT ICON RAIL -->
+    <nav aria-label="Command Navigation" class="glass-panel absolute top-3 left-3 bottom-3 w-14 z-10 py-3 flex flex-col items-center">
+      <a href="/stitch/lifeline_command_center_template.html" title="Triage" aria-label="Triage" class="w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">diamond</span>
+      </a>
+      <a href="/stitch/lifeline_coverage.html" title="Coverage" aria-label="Coverage" class="mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">radar</span>
+      </a>
+      <a href="/stitch/lifeline_resources.html" title="Resources" aria-label="Resources" aria-current="page" class="glass-chip-active mt-2 w-10 h-10 flex items-center justify-center text-primary">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_shipping</span>
+      </a>
+      <a href="/stitch/lifeline_devices.html" title="Devices" aria-label="Devices" class="mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">cell_tower</span>
+      </a>
+      <a href="/stitch/lifeline_history.html" title="History" aria-label="History" class="mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">history</span>
+      </a>
+      <a href="/stitch/lifeline_admin_profile.html" title="Admin Profile" aria-label="Admin Profile" class="mt-2 w-10 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+      </a>
+      <div class="flex-1"></div>
+      <a href="../lifeline-help/Help.html" title="VIORA Help" aria-label="VIORA Help" class="w-11 py-1.5 rounded-lg flex flex-col items-center justify-center gap-0.5 text-urgency-urgent hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">help</span>
+        <span class="text-[9px] font-semibold tracking-wide leading-none">Help</span>
+      </a>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="absolute top-20 left-20 right-3 bottom-24 z-10 flex flex-col gap-3">
+      <!-- Control Bar -->
+      <div class="glass-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <h1 class="font-orbitron text-title-md font-bold tracking-wider text-on-surface">RESOURCES</h1>
+          <span class="glass-chip px-2.5 py-1 font-orbitron text-label-md font-bold text-status-online">9 AVAILABLE</span>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap" role="group" aria-label="Filter resource types">
+          <button type="button" data-res-filter="all" class="res-filter glass-chip-active px-2.5 py-1 text-label-md font-medium text-on-surface">All</button>
+          <button type="button" data-res-filter="Generator" class="res-filter glass-chip px-2.5 py-1 text-label-md font-medium text-on-surface hover:border-primary">Generator</button>
+          <button type="button" data-res-filter="Oxygen Cylinder" class="res-filter glass-chip px-2.5 py-1 text-label-md font-medium text-on-surface hover:border-primary">Oxygen Cylinder</button>
+          <button type="button" data-res-filter="Ambulance" class="res-filter glass-chip px-2.5 py-1 text-label-md font-medium text-on-surface hover:border-primary">Ambulance</button>
+          <button type="button" data-res-filter="Rescue Team" class="res-filter glass-chip px-2.5 py-1 text-label-md font-medium text-on-surface hover:border-primary">Rescue Team</button>
+          <button type="button" data-res-filter="Transport" class="res-filter glass-chip px-2.5 py-1 text-label-md font-medium text-on-surface hover:border-primary">Transport</button>
+        </div>
+
+        <button type="button" class="px-4 py-2 rounded-lg bg-primary text-on-primary font-semibold text-label-md shadow-[0_0_18px_rgba(45,184,255,0.35)] hover:brightness-110 transition-all inline-flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+          <span>Add resource</span>
+        </button>
+      </div>
+
+      <!-- 2-Column Compact Layout: Left (Priority Queue + Map at Left Bottom) | Right (Allocation & Assignments + Resource Fleet) -->
+      <div id="resourcesMainGrid" class="flex-1 min-h-0 grid grid-cols-[46fr_54fr] gap-2.5">
+        <!-- Left Column: Priority Queue (Top) + Dispatch Map (Left Bottom) -->
+        <div id="leftColStack" class="flex flex-col gap-2.5 min-h-0">
+          <!-- PRIORITY QUEUE -->
+          <section id="tilePriorityQueue" data-tile="pq" aria-label="Household Priority Queue" class="res-tile glass-panel p-2.5 flex flex-col gap-2 flex-[1.05] min-h-0">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-white/15 shrink-0">
+              <div class="flex items-center gap-2">
+                <h2 class="font-orbitron text-title-sm font-bold tracking-wider text-secondary">PRIORITY QUEUE</h2>
+                <span id="pqCountBadge" class="glass-chip px-2 py-0.5 text-[10px] font-semibold text-primary">6 HOUSEHOLDS</span>
+              </div>
+              <div class="flex items-center gap-1 flex-wrap" role="group" aria-label="Filter priority level">
+                <button type="button" data-pq-filter="all" class="pq-filter glass-chip-active px-2 py-0.5 text-[10px] font-medium text-on-surface">All</button>
+                <button type="button" data-pq-filter="Critical" class="pq-filter glass-chip px-2 py-0.5 text-[10px] font-medium text-urgency-now">Critical</button>
+                <button type="button" data-pq-filter="High" class="pq-filter glass-chip px-2 py-0.5 text-[10px] font-medium text-urgency-soon">High</button>
+                <button type="button" data-pq-filter="Medium" class="pq-filter glass-chip px-2 py-0.5 text-[10px] font-medium text-urgency-countdown">Medium</button>
+                <button type="button" data-pq-filter="Low" class="pq-filter glass-chip px-2 py-0.5 text-[10px] font-medium text-status-online">Low</button>
+                <button type="button" class="tile-expand-btn glass-chip w-6 h-6 inline-flex items-center justify-center text-on-surface-variant hover:text-primary ml-1" title="Expand Priority Queue" aria-label="Expand Priority Queue">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_full</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="priorityQueueList" class="flex-1 overflow-y-auto glass-scroll flex flex-col gap-1 pr-1"></div>
+          </section>
+
+          <!-- LEFT BOTTOM: Leaflet Resource & Device Map -->
+          <section id="tileDispatchMap" data-tile="map" aria-label="Resource Dispatch Map" class="res-tile glass-panel p-2.5 flex flex-col gap-1.5 flex-1 min-h-0">
+            <div class="flex items-center justify-between gap-2 shrink-0">
+              <div class="flex items-center gap-2">
+                <h2 class="font-orbitron text-title-sm font-bold tracking-wider text-secondary">DISPATCH MAP</h2>
+                <div class="flex items-center gap-2 text-[10px]">
+                  <span class="inline-flex items-center gap-0.5 text-urgency-now">
+                    <span class="material-symbols-outlined text-[11px]" aria-hidden="true">home_health</span> Household
+                  </span>
+                  <span class="inline-flex items-center gap-0.5 text-status-online">
+                    <span class="material-symbols-outlined text-[11px]" aria-hidden="true">local_shipping</span> Resource
+                  </span>
+                  <span class="inline-flex items-center gap-0.5 text-primary">
+                    <span class="material-symbols-outlined text-[11px]" aria-hidden="true">sensors</span> Device
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1" role="group" aria-label="Filter map layers">
+                <button type="button" data-rmap-filter="all" class="rmap-filter glass-chip-active px-2 py-0.5 text-[10px] font-medium text-on-surface">All</button>
+                <button type="button" data-rmap-filter="households" class="rmap-filter glass-chip px-2 py-0.5 text-[10px] font-medium text-urgency-now">Households</button>
+                <button type="button" data-rmap-filter="resources" class="rmap-filter glass-chip px-2 py-0.5 text-[10px] font-medium text-status-online">Resources</button>
+                <button type="button" data-rmap-filter="devices" class="rmap-filter glass-chip px-2 py-0.5 text-[10px] font-medium text-primary">Devices</button>
+                <button type="button" class="tile-expand-btn glass-chip w-6 h-6 inline-flex items-center justify-center text-on-surface-variant hover:text-primary ml-1" title="Expand Dispatch Map" aria-label="Expand Dispatch Map">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_full</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="relative flex-1 min-h-0 rounded-lg border border-white/15 overflow-hidden">
+              <div id="resLeafletMap" class="w-full h-full"></div>
+            </div>
+
+            <div class="glass-chip px-2.5 py-1 flex items-center justify-between gap-2 text-[11px] shrink-0">
+              <span class="text-on-surface-variant truncate">Selected: <strong id="resMapSelected" class="text-primary font-orbitron">BOX-007 · Marcus Thorne</strong></span>
+              <span id="resMapCoords" class="font-orbitron text-[10px] text-secondary shrink-0">13.0338, 80.2145</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Column: Top (Allocation + Assignments) & Bottom (Resource Fleet Grid) -->
+        <div id="rightColStack" class="flex flex-col gap-2.5 min-h-0">
+          <!-- Top Row: Allocation + Assignments -->
+          <div id="rightTopRow" class="grid grid-cols-2 gap-2.5 shrink-0">
+            <!-- Selected Household Allocation Details -->
+            <section id="tileAllocation" data-tile="alloc" aria-label="Household Resource Allocation Details" class="res-tile glass-panel p-2.5 flex flex-col gap-1.5 min-h-0">
+              <div class="flex items-center justify-between pb-1 border-b border-white/15">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-orbitron text-title-sm font-bold tracking-wider text-secondary">ALLOCATION</span>
+                  <span id="allocBoxId" class="glass-chip px-2 py-0.5 font-orbitron text-[10px] font-bold text-primary">BOX-007</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <span id="allocPriorityBadge" class="glass-chip px-2 py-0.5 text-[10px] font-bold text-urgency-now">Critical</span>
+                  <button type="button" class="tile-expand-btn glass-chip w-6 h-6 inline-flex items-center justify-center text-on-surface-variant hover:text-primary" title="Expand Allocation" aria-label="Expand Allocation">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_full</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div id="allocName" class="text-body-sm font-semibold text-on-surface truncate">Marcus Thorne</div>
+                  <div id="allocLocation" class="text-[10px] text-on-surface-variant truncate">108 Cedar Ln · North Gate</div>
+                </div>
+                <span id="allocUrgencyBadge" class="glass-chip px-2 py-0.5 inline-flex items-center gap-1 text-[10px] font-bold text-urgency-now shrink-0">
+                  <span class="material-symbols-outlined text-[12px]" aria-hidden="true">emergency</span>
+                  <span>NOW</span>
+                </span>
+              </div>
+
+              <div class="grid grid-cols-4 gap-1 text-center">
+                <div class="glass-chip px-1 py-1">
+                  <div class="text-[9px] text-on-surface-variant">Dependency</div>
+                  <div id="allocDep" class="text-[10px] font-semibold text-on-surface truncate">Ventilator</div>
+                </div>
+                <div class="glass-chip px-1 py-1">
+                  <div class="text-[9px] text-on-surface-variant">Available</div>
+                  <div id="allocAvail" class="font-orbitron text-[12px] font-bold text-primary">0</div>
+                </div>
+                <div class="glass-chip px-1 py-1">
+                  <div class="text-[9px] text-on-surface-variant">Required</div>
+                  <div id="allocReq" class="font-orbitron text-[12px] font-bold text-on-surface">2</div>
+                </div>
+                <div class="glass-chip px-1 py-1">
+                  <div class="text-[9px] text-on-surface-variant">Shortage</div>
+                  <div id="allocShort" class="font-orbitron text-[12px] font-bold text-urgency-now">-2</div>
+                </div>
+              </div>
+
+              <div class="glass-chip px-2 py-1 flex items-center justify-between gap-2 text-[10px]">
+                <span class="text-on-surface-variant shrink-0">Action:</span>
+                <span id="allocAction" class="text-secondary font-medium truncate">Dispatch Generator + Rescue Team</span>
+              </div>
+
+              <button id="btnAllocateResource" type="button" class="w-full py-1.5 rounded-lg bg-primary text-on-primary font-semibold text-[11px] shadow-[0_0_16px_rgba(45,184,255,0.35)] hover:brightness-110 transition-all inline-flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add_circle</span>
+                <span>Allocate Resource (+1)</span>
+              </button>
+            </section>
+
+            <!-- ASSIGNMENTS -->
+            <aside id="tileAssignments" data-tile="assign" aria-label="Assignments Timeline" class="res-tile glass-panel p-2.5 flex flex-col min-h-0 max-h-[222px]">
+              <div class="flex items-center justify-between pb-1.5 border-b border-white/15 shrink-0">
+                <div class="flex items-center gap-1.5">
+                  <h2 class="font-orbitron text-title-sm font-bold tracking-wider text-secondary">ASSIGNMENTS</h2>
+                  <span id="assignmentsCountBadge" class="glass-chip px-2 py-0.5 text-[10px] font-semibold text-primary">4 ACTIVE</span>
+                </div>
+                <button type="button" class="tile-expand-btn glass-chip w-6 h-6 inline-flex items-center justify-center text-on-surface-variant hover:text-primary" title="Expand Assignments" aria-label="Expand Assignments">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_full</span>
+                </button>
+              </div>
+              <div id="assignmentsList" class="flex-1 overflow-y-auto glass-scroll mt-1.5 flex flex-col gap-1.5 pr-1"></div>
+            </aside>
+          </div>
+
+          <!-- Bottom: Resource Cards Grid -->
+          <section id="tileResourceFleet" data-tile="fleet" aria-label="Resource Fleet Grid" class="res-tile glass-panel p-2.5 flex flex-col gap-2 flex-1 min-h-0">
+            <div class="flex items-center justify-between pb-1.5 border-b border-white/15 shrink-0">
+              <div class="flex items-center gap-2">
+                <h2 class="font-orbitron text-title-sm font-bold tracking-wider text-secondary">RESOURCE FLEET</h2>
+                <span class="glass-chip px-2 py-0.5 text-[10px] font-semibold text-primary">9 UNITS</span>
+              </div>
+              <button type="button" class="tile-expand-btn glass-chip w-6 h-6 inline-flex items-center justify-center text-on-surface-variant hover:text-primary" title="Expand Resource Fleet" aria-label="Expand Resource Fleet">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_full</span>
+              </button>
+            </div>
+            <div class="flex-1 overflow-y-auto glass-scroll pr-1 min-h-0">
+              <div id="resourceGrid" class="grid grid-cols-3 gap-2"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- BOTTOM STAT ROW -->
+    <footer class="absolute bottom-3 left-20 right-3 h-[72px] z-10 grid grid-cols-4 gap-2">
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">Total Resources</span>
+          <span id="statTotal" class="font-orbitron text-[24px] font-bold text-primary leading-tight">14</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">inventory_2</span>
+      </div>
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">Available</span>
+          <span id="statAvailable" class="font-orbitron text-[24px] font-bold text-status-online leading-tight">9</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-status-online" aria-hidden="true">check_circle</span>
+      </div>
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">Assigned</span>
+          <span id="statAssigned" class="font-orbitron text-[24px] font-bold text-secondary leading-tight">4</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-secondary" aria-hidden="true">local_shipping</span>
+      </div>
+      <div class="glass-panel px-4 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-label-md text-on-surface-variant">Unavailable</span>
+          <span class="font-orbitron text-[24px] font-bold text-on-surface-variant leading-tight">1</span>
+        </div>
+        <span class="material-symbols-outlined text-[24px] text-on-surface-variant" aria-hidden="true">build</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const RESOURCES = [
+        { id: 'GEN-03', type: 'Generator', icon: 'bolt', location: 'Harbor Depot · Bay 2', status: 'Available', qty: 2, assignedTo: '', targetBox: '', lat: 13.0465, lng: 80.2520 },
+        { id: 'OXY-11', type: 'Oxygen Cylinder', icon: 'air', location: 'En route · Harborview Rd', status: 'Assigned', qty: 1, assignedTo: 'Assigned to BOX-014 · Elena Vance', targetBox: 'BOX-014', lat: 13.0432, lng: 80.2448 },
+        { id: 'AMB-02', type: 'Ambulance', icon: 'ambulance', location: 'Sector 4 North Stand', status: 'Available', qty: 1, assignedTo: '', targetBox: '', lat: 13.0585, lng: 80.2210 },
+        { id: 'GEN-01', type: 'Generator', icon: 'bolt', location: 'Cedar Ln · Gate 1', status: 'Assigned', qty: 1, assignedTo: 'Assigned to BOX-007 · Marcus Thorne', targetBox: 'BOX-007', lat: 13.0355, lng: 80.2175 },
+        { id: 'RES-04', type: 'Rescue Team', icon: 'groups', location: 'Central Fire Station', status: 'Available', qty: 2, assignedTo: '', targetBox: '', lat: 13.0390, lng: 80.2315 },
+        { id: 'TRN-05', type: 'Transport', icon: 'airport_shuttle', location: 'Oakridge Hub', status: 'Available', qty: 2, assignedTo: '', targetBox: '', lat: 13.0185, lng: 80.2240 },
+        { id: 'OXY-08', type: 'Oxygen Cylinder', icon: 'air', location: 'Harbor Depot · Rack A', status: 'Available', qty: 3, assignedTo: '', targetBox: '', lat: 13.0480, lng: 80.2545 },
+        { id: 'AMB-04', type: 'Ambulance', icon: 'ambulance', location: 'Maintenance Bay 1', status: 'Unavailable', qty: 1, assignedTo: '', targetBox: '', lat: 13.0250, lng: 80.2050 },
+        { id: 'RES-02', type: 'Rescue Team', icon: 'groups', location: 'Bay St · Market Relay', status: 'Assigned', qty: 1, assignedTo: 'Assigned to BOX-021 · Sora Takahashi', targetBox: 'BOX-021', lat: 13.0505, lng: 80.2535 }
+      ];
+
+      const ASSIGNMENTS = [
+        { res: 'OXY-11 · Oxygen Cylinder', alert: 'BOX-014 · Elena Vance', boxId: 'BOX-014', status: 'Assigned', time: '05:19' },
+        { res: 'GEN-01 · Generator', alert: 'BOX-007 · Marcus Thorne', boxId: 'BOX-007', status: 'Reached', time: '05:15' },
+        { res: 'RES-02 · Rescue Team', alert: 'BOX-021 · Sora Takahashi', boxId: 'BOX-021', status: 'Assigned', time: '05:12' },
+        { res: 'TRN-01 · Transport', alert: 'BOX-009 · Clara Chen', boxId: 'BOX-009', status: 'Closed', time: '04:48' }
+      ];
+
+      const HOUSEHOLDS = [
+        { id: 'BOX-007', name: 'Marcus Thorne', location: '108 Cedar Ln · North Gate', dependency: 'Ventilator', available: 0, required: 2, urgency: 'NOW', action: 'Dispatch Generator + Rescue', preferredType: 'Generator', lat: 13.0338, lng: 80.2145 },
+        { id: 'BOX-014', name: 'Elena Vance', location: '412 Harborview Rd · Old Pier', dependency: 'Oxygen', available: 0, required: 2, urgency: 'NOW', action: 'Dispatch Oxygen + Ambulance', preferredType: 'Oxygen Cylinder', lat: 13.0412, lng: 80.2410 },
+        { id: 'BOX-021', name: 'Sora Takahashi', location: '88 Bay St · Market Relay', dependency: 'Dialysis', available: 1, required: 3, urgency: 'SOON', action: 'Assign Backup Generator', preferredType: 'Generator', lat: 13.0525, lng: 80.2560 },
+        { id: 'BOX-019', name: 'Amina Patel', location: '19 Dockside Ave · Unit 2', dependency: 'Oxygen', available: 1, required: 2, urgency: 'NOW', action: 'Send Spare Oxygen', preferredType: 'Oxygen Cylinder', lat: 13.0148, lng: 80.1985 },
+        { id: 'BOX-003', name: 'David Kowalski', location: '74 Oakridge Blvd · Apt 4', dependency: 'Wheelchair', available: 1, required: 2, urgency: 'COUNTDOWN', action: 'Schedule Transport Van', preferredType: 'Transport', lat: 13.0210, lng: 80.2280 },
+        { id: 'BOX-009', name: 'Clara Chen', location: '215 Maple Ct · East Wing', dependency: 'Dialysis', available: 2, required: 2, urgency: 'COUNTDOWN', action: 'Maintain Reserve Monitoring', preferredType: 'Rescue Team', lat: 13.0275, lng: 80.2495 }
+      ];
+
+      const DEVICES = [
+        { id: 'BOX-024', name: 'Meera Nair', location: '77 Coastal Hwy · Jetty Gate', status: 'Offline', lat: 13.0618, lng: 80.2685 },
+        { id: 'BOX-029', name: 'Arthur Pendelton', location: '19 Lighthouse Way · North Cove', status: 'Incomplete', lat: 13.0680, lng: 80.2320 },
+        { id: 'BOX-031', name: 'Priya Menon', location: '604 Creek Rd · Salt Marsh', status: 'Warning', lat: 13.0315, lng: 80.2610 }
+      ];
+
+      const DEP_WEIGHT = { 'Ventilator': 45, 'Oxygen': 35, 'Dialysis': 25, 'Wheelchair': 15 };
+      const URG_WEIGHT = { 'NOW': 60, 'SOON': 30, 'COUNTDOWN': 10 };
+      const URG_META = {
+        NOW: { icon: 'emergency', cls: 'text-urgency-now', hex: '#FF4D5E' },
+        SOON: { icon: 'schedule', cls: 'text-urgency-soon', hex: '#FFB020' },
+        COUNTDOWN: { icon: 'timer', cls: 'text-urgency-countdown', hex: '#2EC4D6' }
+      };
+
+      let filter = 'all';
+      let pqFilter = 'all';
+      let mapFilter = 'all';
+      let selectedBoxId = 'BOX-007';
+      let availableCount = 9;
+      let assignedCount = 4;
+
+      // Initialize Leaflet Map (matching Coverage.html)
+      const map = L.map('resLeafletMap', {
+        zoomControl: true,
+        attributionControl: true
+      });
+
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+        maxZoom: 18
+      }).addTo(map);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18,
+        opacity: 0.85
+      }).addTo(map);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18,
+        opacity: 0.95
+      }).addTo(map);
+
+      const mapLayerGroup = L.layerGroup().addTo(map);
+      const householdMarkers = {};
+
+      function createMarkerIcon(iconName, borderColor, bgColor, isSelected) {
+        const size = isSelected ? 30 : 24;
+        const ring = isSelected ? 'box-shadow:0 0 0 3px #2DB8FF, 0 0 14px rgba(45,184,255,0.75);' : 'box-shadow:0 2px 8px rgba(0,0,0,0.6);';
+        return L.divIcon({
+          className: '',
+          iconSize: [size, size],
+          iconAnchor: [size / 2, size / 2],
+          popupAnchor: [0, -size / 2],
+          html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${bgColor};border:2px solid ${borderColor};display:flex;align-items:center;justify-content:center;${ring}"><span class="material-symbols-outlined" style="font-size:${isSelected ? 16 : 13}px;color:#FFFFFF;">${iconName}</span></div>`
+        });
+      }
+
+      function renderMap(fit) {
+        mapLayerGroup.clearLayers();
+        Object.keys(householdMarkers).forEach(k => delete householdMarkers[k]);
+        const bounds = [];
+
+        if (mapFilter === 'all' || mapFilter === 'households') {
+          HOUSEHOLDS.forEach(h => {
+            const tier = getPriorityTier(h);
+            const shortage = Math.max(0, h.required - h.available);
+            const color = tier === 'Critical' ? '#FF4D5E' : tier === 'High' ? '#FFB020' : tier === 'Medium' ? '#2EC4D6' : '#34D399';
+            const isSel = h.id === selectedBoxId;
+            const marker = L.marker([h.lat, h.lng], {
+              icon: createMarkerIcon('home_health', isSel ? '#FFFFFF' : color, 'rgba(10,22,34,0.92)', isSel)
+            });
+
+            marker.bindPopup(`
+              <div style="min-width:190px;font-size:12px;line-height:1.45;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+                  <strong style="font-family:Orbitron,sans-serif;color:#2DB8FF;">${h.id}</strong>
+                  <span style="font-size:10px;font-weight:700;color:${color};">${tier} · ${h.urgency}</span>
+                </div>
+                <div style="font-weight:600;color:#FFFFFF;">${h.name}</div>
+                <div style="font-size:11px;color:#2EC4D6;">Dependency: <strong style="color:#FFFFFF;">${h.dependency}</strong></div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.8);margin-top:2px;">
+                  Resources: <strong>${h.available}/${h.required}</strong>
+                  <span style="color:${shortage > 0 ? '#FF4D5E' : '#34D399'};font-weight:700;"> (${shortage > 0 ? 'Shortage: ' + shortage : 'Sufficient'})</span>
+                </div>
+              </div>
+            `);
+
+            marker.on('click', () => {
+              selectHousehold(h.id, true);
+            });
+
+            marker.addTo(mapLayerGroup);
+            householdMarkers[h.id] = marker;
+            bounds.push([h.lat, h.lng]);
+          });
+        }
+
+        if (mapFilter === 'all' || mapFilter === 'resources') {
+          RESOURCES.forEach(r => {
+            const color = r.status === 'Available' ? '#34D399' : r.status === 'Assigned' ? '#2DB8FF' : '#94A3B8';
+            const marker = L.marker([r.lat, r.lng], {
+              icon: createMarkerIcon(r.icon, color, 'rgba(8,26,40,0.92)', false)
+            });
+
+            marker.bindPopup(`
+              <div style="min-width:180px;font-size:12px;line-height:1.45;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+                  <strong style="font-family:Orbitron,sans-serif;color:#2DB8FF;">${r.id}</strong>
+                  <span style="font-size:10px;font-weight:700;color:${color};">${r.status}</span>
+                </div>
+                <div style="font-weight:600;color:#FFFFFF;">${r.type} (Qty: ${r.qty})</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.75);">${r.location}</div>
+                ${r.assignedTo ? `<div style="font-size:10px;color:#2EC4D6;margin-top:3px;">${r.assignedTo}</div>` : ''}
+              </div>
+            `);
+
+            marker.on('click', () => {
+              if (r.targetBox) {
+                selectHousehold(r.targetBox, false);
+              }
+              document.getElementById('resMapSelected').textContent = `${r.id} · ${r.type}`;
+              document.getElementById('resMapCoords').textContent = `${r.lat.toFixed(4)}, ${r.lng.toFixed(4)}`;
+            });
+
+            marker.addTo(mapLayerGroup);
+            bounds.push([r.lat, r.lng]);
+          });
+        }
+
+        if (mapFilter === 'all' || mapFilter === 'devices') {
+          DEVICES.forEach(d => {
+            const color = d.status === 'Warning' ? '#FFB020' : d.status === 'Offline' ? '#FF4D5E' : '#C09BFF';
+            const marker = L.marker([d.lat, d.lng], {
+              icon: createMarkerIcon('sensors', color, 'rgba(14,22,38,0.92)', false)
+            });
+
+            marker.bindPopup(`
+              <div style="min-width:175px;font-size:12px;line-height:1.45;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+                  <strong style="font-family:Orbitron,sans-serif;color:#2DB8FF;">${d.id}</strong>
+                  <span style="font-size:10px;font-weight:700;color:${color};">${d.status}</span>
+                </div>
+                <div style="font-weight:600;color:#FFFFFF;">${d.name}</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.75);">${d.location}</div>
+              </div>
+            `);
+
+            marker.addTo(mapLayerGroup);
+            bounds.push([d.lat, d.lng]);
+          });
+        }
+
+        if (fit && bounds.length > 0) {
+          map.fitBounds(bounds, { padding: [24, 24], maxZoom: 14 });
+        }
+      }
+
+      function selectHousehold(boxId, openPopup) {
+        selectedBoxId = boxId;
+        const h = HOUSEHOLDS.find(x => x.id === selectedBoxId);
+        if (h) {
+          document.getElementById('resMapSelected').textContent = `${h.id} · ${h.name}`;
+          document.getElementById('resMapCoords').textContent = `${h.lat.toFixed(4)}, ${h.lng.toFixed(4)}`;
+        }
+        renderPriorityQueue();
+        renderAllocationDetails();
+        renderMap(false);
+        if (h && householdMarkers[h.id]) {
+          map.panTo([h.lat, h.lng], { animate: true });
+          if (openPopup) householdMarkers[h.id].openPopup();
+        }
+      }
+
+      function getPriorityTier(h) {
+        const shortage = Math.max(0, h.required - h.available);
+        if (shortage === 0) return 'Low';
+        if (h.available === 0) return 'Critical';
+        if (shortage >= 2 || h.urgency === 'NOW') return 'High';
+        return 'Medium';
+      }
+
+      function getPriorityScore(h) {
+        const shortage = Math.max(0, h.required - h.available);
+        if (shortage === 0) return 0;
+        const zeroBoost = h.available === 0 ? 1000 : 0;
+        const scarcity = (shortage * 120) + ((shortage / h.required) * 100) - (h.available * 35);
+        return zeroBoost + scarcity + (DEP_WEIGHT[h.dependency] || 10) + (URG_WEIGHT[h.urgency] || 0);
+      }
+
+      function tierBadgeHtml(tier) {
+        const map = {
+          Critical: 'text-urgency-now border-urgency-now/50',
+          High: 'text-urgency-soon border-urgency-soon/50',
+          Medium: 'text-urgency-countdown border-urgency-countdown/50',
+          Low: 'text-status-online border-status-online/50'
+        };
+        return `<span class="glass-chip px-1.5 py-0.5 text-[9px] font-bold ${map[tier]}">${tier}</span>`;
+      }
+
+      function getRankedHouseholds() {
+        return [...HOUSEHOLDS].sort((a, b) => getPriorityScore(b) - getPriorityScore(a));
+      }
+
+      function renderPriorityQueue() {
+        const ranked = getRankedHouseholds();
+        const filtered = ranked.filter(h => pqFilter === 'all' || getPriorityTier(h) === pqFilter);
+        document.getElementById('pqCountBadge').textContent = `${filtered.length} HOUSEHOLD${filtered.length === 1 ? '' : 'S'}`;
+
+        const listEl = document.getElementById('priorityQueueList');
+        if (!filtered.length) {
+          listEl.innerHTML = `<div class="glass-chip p-3 text-center text-body-sm text-on-surface-variant">No households match the ${pqFilter} priority filter.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(h => {
+          const rank = ranked.findIndex(item => item.id === h.id) + 1;
+          const tier = getPriorityTier(h);
+          const shortage = Math.max(0, h.required - h.available);
+          const urg = URG_META[h.urgency];
+          const isSel = h.id === selectedBoxId;
+          return `
+            <button type="button" data-pq-box="${h.id}"
+              class="pq-row w-full text-left ${isSel ? 'glass-chip-active' : 'glass-chip hover:border-primary/50'} px-2 py-1 grid grid-cols-[24px_52px_54px_1.2fr_0.85fr_58px_64px_1.15fr] items-center gap-1">
+              <span class="font-orbitron text-[11px] font-bold ${rank === 1 ? 'text-urgency-now' : 'text-primary'}">#${rank}</span>
+              <span>${tierBadgeHtml(tier)}</span>
+              <span class="font-orbitron text-[10px] font-bold text-on-surface">${h.id}</span>
+              <div class="min-w-0">
+                <div class="text-[11px] font-semibold text-on-surface truncate">${h.name}</div>
+                <div class="text-[9px] text-on-surface-variant truncate">${h.location}</div>
+              </div>
+              <span class="text-[10px] text-on-surface truncate">${h.dependency}</span>
+              <div class="text-[10px] font-medium tabular-nums">
+                <span class="text-primary font-bold">${h.available}</span><span class="text-on-surface-variant">/${h.required}</span>
+                <span class="${shortage > 0 ? 'text-urgency-now' : 'text-status-online'}">(${shortage > 0 ? '-' + shortage : 'OK'})</span>
+              </div>
+              <span class="inline-flex items-center gap-0.5 text-[9px] font-bold ${urg.cls}">
+                <span class="material-symbols-outlined text-[11px]" aria-hidden="true">${urg.icon}</span>
+                <span>${h.urgency}</span>
+              </span>
+              <span class="text-[10px] text-secondary truncate">${h.action}</span>
+            </button>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.pq-row').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectHousehold(btn.dataset.pqBox, true);
+          });
+        });
+      }
+
+      function renderAllocationDetails() {
+        const h = HOUSEHOLDS.find(x => x.id === selectedBoxId) || HOUSEHOLDS[0];
+        selectedBoxId = h.id;
+        const tier = getPriorityTier(h);
+        const shortage = Math.max(0, h.required - h.available);
+        const urg = URG_META[h.urgency];
+
+        document.getElementById('allocBoxId').textContent = h.id;
+        const pBadge = document.getElementById('allocPriorityBadge');
+        pBadge.textContent = tier;
+        pBadge.className = `glass-chip px-2 py-0.5 text-[11px] font-bold ${
+          tier === 'Critical' ? 'text-urgency-now' : tier === 'High' ? 'text-urgency-soon' : tier === 'Medium' ? 'text-urgency-countdown' : 'text-status-online'
+        }`;
+
+        document.getElementById('allocName').textContent = h.name;
+        document.getElementById('allocLocation').textContent = h.location;
+        const uBadge = document.getElementById('allocUrgencyBadge');
+        uBadge.className = `glass-chip px-2 py-0.5 inline-flex items-center gap-1 text-[11px] font-bold ${urg.cls} shrink-0`;
+        uBadge.innerHTML = `<span class="material-symbols-outlined text-[13px]" aria-hidden="true">${urg.icon}</span><span>${h.urgency}</span>`;
+
+        document.getElementById('allocDep').textContent = h.dependency;
+        document.getElementById('allocAvail').textContent = String(h.available);
+        document.getElementById('allocReq').textContent = String(h.required);
+        const shortEl = document.getElementById('allocShort');
+        shortEl.textContent = shortage > 0 ? `-${shortage}` : '0';
+        shortEl.className = `font-orbitron text-[12px] font-bold ${shortage > 0 ? 'text-urgency-now' : 'text-status-online'}`;
+        document.getElementById('allocAction').textContent = h.action;
+      }
+
+      function renderResources() {
+        const grid = document.getElementById('resourceGrid');
+        const list = RESOURCES.filter(r => filter === 'all' || r.type === filter);
+
+        grid.innerHTML = list.map(r => {
+          const pill = r.status === 'Available'
+            ? `<span class="glass-chip px-2 py-0.5 text-[10px] font-semibold text-status-online">Available</span>`
+            : r.status === 'Assigned'
+              ? `<span class="glass-chip px-2 py-0.5 text-[10px] font-semibold text-primary">Assigned</span>`
+              : `<span class="glass-chip px-2 py-0.5 text-[10px] font-semibold text-on-surface-variant">Unavailable</span>`;
+
+          return `
+            <article class="glass-panel p-2.5 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg glass-chip flex items-center justify-center text-secondary">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">${r.icon}</span>
+                  </span>
+                  <div class="flex flex-col">
+                    <span class="font-orbitron text-label-md font-bold text-on-surface">${r.id}</span>
+                    <span class="text-[10px] text-on-surface-variant">${r.type}</span>
+                  </div>
+                </div>
+                ${pill}
+              </div>
+              <div class="flex items-center gap-1.5 text-[10px] text-on-surface-variant truncate">
+                <span class="material-symbols-outlined text-[13px] text-secondary shrink-0" aria-hidden="true">location_on</span>
+                <span class="truncate">${r.location}</span>
+              </div>
+              ${r.assignedTo ? `<div class="glass-chip-active px-2 py-1 text-[10px] font-medium text-on-surface truncate">${r.assignedTo}</div>` : `<div class="text-[10px] text-on-surface-variant pt-0.5">Ready for immediate dispatch</div>`}
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderAssignments() {
+        const el = document.getElementById('assignmentsList');
+        document.getElementById('assignmentsCountBadge').textContent = `${ASSIGNMENTS.length} ACTIVE`;
+        el.innerHTML = ASSIGNMENTS.map(a => {
+          const stColor = a.status === 'Assigned' ? 'text-primary' : a.status === 'Reached' ? 'text-secondary' : 'text-status-online';
+          return `
+            <div data-assign-box="${a.boxId}" class="assign-card glass-chip p-2 flex flex-col gap-1 cursor-pointer hover:border-primary/50">
+              <div class="flex items-center justify-between">
+                <span class="font-orbitron text-[11px] font-bold text-on-surface truncate">${a.res}</span>
+                <span class="text-[10px] text-on-surface-variant shrink-0">${a.time}</span>
+              </div>
+              <span class="text-[11px] text-secondary truncate">${a.alert}</span>
+              <div class="flex items-center justify-between pt-0.5">
+                <span class="text-[10px] font-semibold ${stColor}">${a.status}</span>
+                <button type="button" class="glass-chip px-2 py-0.5 text-[10px] font-medium text-primary hover:bg-white/15">Reassign</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        el.querySelectorAll('.assign-card').forEach(card => {
+          card.addEventListener('click', () => {
+            if (card.dataset.assignBox) {
+              selectHousehold(card.dataset.assignBox, true);
+            }
+          });
+        });
+      }
+
+      document.getElementById('btnAllocateResource').addEventListener('click', () => {
+        const h = HOUSEHOLDS.find(x => x.id === selectedBoxId);
+        if (!h) return;
+        h.available += 1;
+
+        const match = RESOURCES.find(r => r.status === 'Available' && r.type === h.preferredType)
+          || RESOURCES.find(r => r.status === 'Available');
+        if (match) {
+          match.status = 'Assigned';
+          match.targetBox = h.id;
+          match.assignedTo = `Assigned to ${h.id} · ${h.name}`;
+          ASSIGNMENTS.unshift({ res: `${match.id} · ${match.type}`, alert: `${h.id} · ${h.name}`, boxId: h.id, status: 'Assigned', time: '05:26' });
+          availableCount = Math.max(0, availableCount - 1);
+          assignedCount += 1;
+          document.getElementById('statAvailable').textContent = String(availableCount);
+          document.getElementById('statAssigned').textContent = String(assignedCount);
+        }
+
+        renderPriorityQueue();
+        renderAllocationDetails();
+        renderResources();
+        renderAssignments();
+        renderMap(false);
+      });
+
+      document.querySelectorAll('.pq-filter').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pqFilter = btn.dataset.pqFilter;
+          document.querySelectorAll('.pq-filter').forEach(b => {
+            const active = b.dataset.pqFilter === pqFilter;
+            b.classList.toggle('glass-chip-active', active);
+            b.classList.toggle('glass-chip', !active);
+          });
+          renderPriorityQueue();
+        });
+      });
+
+      document.querySelectorAll('.rmap-filter').forEach(btn => {
+        btn.addEventListener('click', () => {
+          mapFilter = btn.dataset.rmapFilter;
+          document.querySelectorAll('.rmap-filter').forEach(b => {
+            const active = b.dataset.rmapFilter === mapFilter;
+            b.classList.toggle('glass-chip-active', active);
+            b.classList.toggle('glass-chip', !active);
+          });
+          renderMap(true);
+        });
+      });
+
+      document.querySelectorAll('.res-filter').forEach(btn => {
+        btn.addEventListener('click', () => {
+          filter = btn.dataset.resFilter;
+          document.querySelectorAll('.res-filter').forEach(b => {
+            b.className = b.dataset.resFilter === filter
+              ? 'res-filter glass-chip-active px-2.5 py-1 text-label-md font-medium text-on-surface'
+              : 'res-filter glass-chip px-2.5 py-1 text-label-md font-medium text-on-surface hover:border-primary';
+          });
+          renderResources();
+        });
+      });
+
+      // Expandable Tiles Logic
+      const mainGrid = document.getElementById('resourcesMainGrid');
+      const leftCol = document.getElementById('leftColStack');
+      const rightCol = document.getElementById('rightColStack');
+      const rightTopRow = document.getElementById('rightTopRow');
+      let expandedTileId = null;
+
+      function setTileExpanded(tileId) {
+        const allTiles = document.querySelectorAll('.res-tile');
+        const nextId = expandedTileId === tileId ? null : tileId;
+        expandedTileId = nextId;
+
+        if (!nextId) {
+          mainGrid.className = 'flex-1 min-h-0 grid grid-cols-[46fr_54fr] gap-2.5';
+          leftCol.classList.remove('hidden');
+          rightCol.classList.remove('hidden');
+          rightTopRow.classList.remove('hidden', 'flex-1');
+          rightTopRow.classList.add('grid', 'grid-cols-2', 'shrink-0');
+          allTiles.forEach(t => {
+            t.classList.remove('hidden', 'flex-1', 'h-full');
+            if (t.id === 'tileAssignments') t.classList.add('max-h-[222px]');
+            const icon = t.querySelector('.tile-expand-btn .material-symbols-outlined');
+            if (icon) icon.textContent = 'open_in_full';
+          });
+        } else {
+          mainGrid.className = 'flex-1 min-h-0 grid grid-cols-1 gap-2.5';
+          const targetTile = document.getElementById(nextId);
+          const inLeft = leftCol.contains(targetTile);
+          leftCol.classList.toggle('hidden', !inLeft);
+          rightCol.classList.toggle('hidden', inLeft);
+          if (!inLeft) {
+            const inTop = rightTopRow.contains(targetTile);
+            rightTopRow.classList.toggle('hidden', !inTop);
+            if (inTop) {
+              rightTopRow.classList.remove('grid-cols-2', 'shrink-0');
+              rightTopRow.classList.add('flex-1');
+            }
+          }
+          allTiles.forEach(t => {
+            const isTarget = t.id === nextId;
+            t.classList.toggle('hidden', !isTarget);
+            t.classList.toggle('flex-1', isTarget);
+            t.classList.toggle('h-full', isTarget);
+            if (isTarget && t.id === 'tileAssignments') t.classList.remove('max-h-[222px]');
+            const icon = t.querySelector('.tile-expand-btn .material-symbols-outlined');
+            if (icon) icon.textContent = isTarget ? 'close_fullscreen' : 'open_in_full';
+          });
+        }
+        setTimeout(() => map.invalidateSize(), 60);
+      }
+
+      document.querySelectorAll('.tile-expand-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tile = btn.closest('.res-tile');
+          if (tile) setTileExpanded(tile.id);
+        });
+      });
+
+      renderPriorityQueue();
+      renderAllocationDetails();
+      renderResources();
+      renderAssignments();
+      renderMap(true);
+    })();
+
+    document.addEventListener('pointermove', (e) => {
+      const panel = e.target.closest('.glass-panel');
+      if (!panel) return;
+      const rect = panel.getBoundingClientRect();
+      panel.style.setProperty('--gx', `${e.clientX - rect.left}px`);
+      panel.style.setProperty('--gy', `${e.clientY - rect.top}px`);
+    });
+  </script>
+
+
+</body></html>
