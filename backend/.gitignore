@@ -1,0 +1,4 @@
+.env
+*.db
+.sync-cursor
+node_modules/

@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: vortex-lifeline-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: DEVICE_TOKENS
+        sync: false
+      - key: BOOTSTRAP_SUPERADMIN_USERNAME
+        sync: false
+      - key: BOOTSTRAP_SUPERADMIN_PASSWORD
+        sync: false
+      - key: DEFAULT_TRAVEL_MINUTES
+        value: "30"

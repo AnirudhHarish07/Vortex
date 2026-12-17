@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LifeLine Responder</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header><div><h1>LifeLine</h1><p>Disaster response · estimated backup time</p></div><span id="sync">Not synced</span></header>
+  <section id="login" class="login"><h2>Responder sign in</h2><input id="username" placeholder="Username"><input id="password" type="password" placeholder="Password"><button id="sign-in">Sign in</button><p id="login-error"></p></section>
+  <main id="app" hidden><section class="toolbar"><h2>Priority response</h2><button id="refresh">Refresh</button></section><div class="layout"><section><div id="map"></div><h2>Ranked alerts</h2><div id="alerts"></div></section><aside><h2>Households</h2><div id="households"></div><h2>Resources</h2><form id="resource-form"><input id="resource-type" placeholder="Resource type" required><input id="resource-location" placeholder="Location"><button>Add</button></form><div id="resources"></div><h2>Quick help</h2><form id="quick-form"><input id="quick-box" placeholder="Household / temporary ID" required><select id="quick-event"><option>EVACUATE</option><option>VENTILATOR</option><option>OXYGEN</option><option>DIALYSIS</option><option>WHEELCHAIR</option></select><button>Submit unverified request</button></form><p id="quick-result" class="muted"></p></aside></div></main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="/static/app.js"></script>
+</body></html>
