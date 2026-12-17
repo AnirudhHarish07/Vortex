@@ -23,6 +23,7 @@ const travelMinutes = Number(process.env.DEFAULT_TRAVEL_MINUTES ?? 30)
 if (!Number.isFinite(travelMinutes) || travelMinutes < 0) throw new Error('DEFAULT_TRAVEL_MINUTES must be non-negative')
 const here = path.dirname(fileURLToPath(import.meta.url))
 
+app.set('trust proxy', 1)
 app.disable('x-powered-by')
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }))
 app.use(cors({ origin: (process.env.ALLOWED_ORIGINS || 'http://localhost:3000,http://localhost:4000').split(',').map((x) => x.trim()), credentials: false }))
