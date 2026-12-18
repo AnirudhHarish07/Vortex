@@ -43,4 +43,14 @@ export async function ensureSchema() {
   if (!(await db.schema.hasTable('audit_log'))) await db.schema.createTable('audit_log', (t) => {
     t.increments('id').primary(); t.string('actor', 100).notNullable(); t.string('action', 100).notNullable(); t.string('target', 200).notNullable(); t.string('time').notNullable()
   })
+  // Public map data for the phone app: help locations (OpenStreetMap import or manual) and hazard zones.
+  if (!(await db.schema.hasTable('places'))) await db.schema.createTable('places', (t) => {
+    t.increments('id').primary(); t.string('osm_id', 40).nullable().unique(); t.string('name', 200).notNullable(); t.string('type', 16).notNullable().index()
+    t.float('lat').notNullable(); t.float('lon').notNullable(); t.string('phone', 60).notNullable().defaultTo(''); t.string('updated_at').notNullable()
+  })
+  if (!(await db.schema.hasTable('hazards'))) await db.schema.createTable('hazards', (t) => {
+    t.increments('id').primary(); t.string('kind', 24).notNullable(); t.string('title', 200).notNullable(); t.text('note').notNullable().defaultTo('')
+    t.float('lat').notNullable(); t.float('lon').notNullable(); t.integer('radius_m').notNullable(); t.boolean('active').notNullable().defaultTo(true)
+    t.string('updated_at').notNullable()
+  })
 }

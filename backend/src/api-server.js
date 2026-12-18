@@ -557,6 +557,85 @@ app.all('/api/sync', authorizeSync, async (req, res, next) => {
   } catch (e) { next(e) }
 })
 
+// ---- Public map data for the phone app (no personal data) ---------------------------------------
+const placeTypes = new Set(['HOSPITAL', 'MEDICAL', 'FIRE', 'NGO'])
+const hazardKinds = new Set(['FLOOD', 'FIRE', 'CYCLONE', 'ROAD_BLOCKED', 'POWER_OUTAGE', 'OTHER'])
+
+function coords(body) {
+  const lat = body?.lat == null ? NaN : Number(body.lat)
+  const lon = body?.lon == null ? NaN : Number(body.lon)
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) throw invalid('lat and lon are required and must be valid coordinates')
+  return { lat, lon }
+}
+
+function placeFrom(body) {
+  const name = String(body?.name ?? '').trim()
+  const type = String(body?.type ?? '').toUpperCase()
+  if (!name || name.length > 200) throw invalid('name is required (at most 200 characters)')
+  if (!placeTypes.has(type)) throw invalid('type must be HOSPITAL, MEDICAL, FIRE, or NGO')
+  return { name, type, ...coords(body), phone: String(body?.phone ?? '').trim().slice(0, 60), updated_at: now() }
+}
+
+function hazardFrom(body) {
+  const kind = String(body?.kind ?? '').toUpperCase()
+  const title = String(body?.title ?? '').trim()
+  const radius = body?.radius_m == null ? NaN : Number(body.radius_m)
+  if (!hazardKinds.has(kind)) throw invalid(`kind must be one of ${[...hazardKinds].join(', ')}`)
+  if (!title || title.length > 200) throw invalid('title is required (at most 200 characters)')
+  if (!Number.isInteger(radius) || radius < 50 || radius > 100000) throw invalid('radius_m must be a whole number from 50 to 100000')
+  const note = String(body?.note ?? '').slice(0, 500)
+  return { kind, title, note, ...coords(body), radius_m: radius, active: body?.active !== false, updated_at: now() }
+}
+
+app.get('/api/places', async (req, res, next) => {
+  try {
+    let query = db('places').select('id', 'name', 'type', 'lat', 'lon', 'phone')
+    if (req.query.bbox != null) {
+      const b = String(req.query.bbox).split(',').map(Number)
+      if (b.length !== 4 || b.some((n) => !Number.isFinite(n))) throw invalid('bbox must be south,west,north,east')
+      query = query.whereBetween('lat', [b[0], b[2]]).whereBetween('lon', [b[1], b[3]])
+    }
+    res.set('Cache-Control', 'public, max-age=300')
+    res.json(await query.orderBy('id').limit(20000))
+  } catch (e) { next(e) }
+})
+
+app.post('/api/places', signedIn, responder, async (req, res, next) => {
+  try {
+    const row = placeFrom(req.body)
+    const [id] = await db('places').insert(row).returning('id').then((r) => r.map((x) => x.id ?? x))
+    await audit(req.user.username, 'place.create', id)
+    res.status(201).json({ id, ...row })
+  } catch (e) { next(e) }
+})
+
+app.get('/api/hazards', async (_req, res, next) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=60')
+    res.json(await db('hazards').where({ active: true }).select('id', 'kind', 'title', 'note', 'lat', 'lon', 'radius_m', 'updated_at').orderBy('id', 'desc').limit(500))
+  } catch (e) { next(e) }
+})
+
+app.post('/api/hazards', signedIn, responder, async (req, res, next) => {
+  try {
+    const row = hazardFrom(req.body)
+    const [id] = await db('hazards').insert(row).returning('id').then((r) => r.map((x) => x.id ?? x))
+    await audit(req.user.username, 'hazard.create', id)
+    res.status(201).json({ id, ...row })
+  } catch (e) { next(e) }
+})
+
+app.patch('/api/hazards/:id', signedIn, responder, async (req, res, next) => {
+  try {
+    const existing = await db('hazards').where({ id: req.params.id }).first()
+    if (!existing) return res.status(404).json({ error: 'Hazard not found' })
+    const row = hazardFrom({ ...existing, ...req.body })
+    await db('hazards').where({ id: existing.id }).update(row)
+    await audit(req.user.username, 'hazard.update', existing.id)
+    res.json({ id: existing.id, ...row })
+  } catch (e) { next(e) }
+})
+
 app.get('/api/status', signedIn, async (req, res, next) => {
   try {
     const lastSync = await db('audit_log').where({ action: 'sync.complete' }).orderBy('id', 'desc').first()

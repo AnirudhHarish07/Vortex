@@ -73,6 +73,11 @@ Most errors use `{"error":"message"}`. Common statuses are `400` for invalid inp
 | `POST /api/assignments` | Responder or above | `201` assignment, or `200` on an eligible retry of the same assignment. |
 | `POST /api/admin/users` | Super admin | `201` with `id`, `username`, `role`, and `active`. |
 | `PATCH /api/admin/users/:username/active` | Super admin | `200` with `username` and `active`. |
+| `GET /api/places` | Public | `200` array of `id`, `name`, `type` (`HOSPITAL`, `MEDICAL`, `FIRE`, `NGO`), `lat`, `lon`, `phone`. Optional `?bbox=south,west,north,east`. |
+| `POST /api/places` | Responder or above | `201` with the saved place. |
+| `GET /api/hazards` | Public | `200` array of active hazard zones (`kind`, `title`, `note`, `lat`, `lon`, `radius_m`). |
+| `POST /api/hazards` | Responder or above | `201` with the saved hazard. |
+| `PATCH /api/hazards/:id` | Responder or above | `200` with the updated hazard; send `{"active":false}` to retire it. |
 | `POST /api/quick-help` | Public | `201` when created, or `200` for a repeat. Returns `id`, `unverified`, and `saved`. |
 | `POST /api/receiver/packet` | Responder or above | `200` with `saved`, `duplicate`, and `id`. |
 | `GET /api/sync?since=<cursor>` | Sync token or responder and above | `200` with `households`, `alerts`, and `cursor`. |
@@ -216,3 +221,7 @@ Manual clients send `x-sync-token: <SYNC_TOKEN>`. `GET /api/sync` returns an ini
 - **Last synced is empty:** Start the optional worker and wait for a successful exchange. Check the two origins and shared token if the worker keeps retrying.
 
 Local Node 22 / SQLite tests exercised the Wi-Fi and receiver endpoints with simulated messages, concurrent duplicate submissions, ranking, assignments, family access, and the actual bidirectional worker with two local instances. Live Supabase, the physical radios, and the complete hardware demo remain to be verified.
+
+## Importing real help locations
+
+`node scripts/import-osm-places.js --bbox 12.85,80.05,13.30,80.35 --out places.json` downloads hospitals, clinics, pharmacies, fire stations and NGOs from OpenStreetMap (Overpass API). Add `--db` to also upsert them into the `places` table of the configured database. Data (c) OpenStreetMap contributors, ODbL.
