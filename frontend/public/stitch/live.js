@@ -70,14 +70,17 @@
     }
   };
 
-  /** The open (not closed / withdrawn / cancelled) alerts of a ranked feed, one per box, highest rank first. */
+  /** The open (not closed / withdrawn / cancelled) alerts of a ranked feed, one per box (the newest
+   *  one from that box), kept in the feed's rank order. */
   function openByBox(feed) {
-    const seen = new Set();
-    return feed.filter((a) => {
-      if (seen.has(a.box_id) || a.withdrawn || a.event === 'CANCEL' || a.status === 'Closed') return false;
-      seen.add(a.box_id);
-      return true;
-    });
+    const open = feed.filter((a) => !a.withdrawn && a.event !== 'CANCEL' && a.status !== 'Closed');
+    const when = (a) => Date.parse(a.received_at) || Date.parse(a.pressed_at) || 0;
+    const newest = new Map();
+    for (const a of open) {
+      const cur = newest.get(a.box_id);
+      if (!cur || when(a) > when(cur) || (when(a) === when(cur) && Number(a.id) > Number(cur.id))) newest.set(a.box_id, a);
+    }
+    return open.filter((a) => newest.get(a.box_id) === a);
   }
 
   /** NOW / SOON / COUNTDOWN / URGENT / CLOSED label for a ranked alert. */

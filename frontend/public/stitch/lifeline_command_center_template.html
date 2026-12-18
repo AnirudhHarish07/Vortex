@@ -565,16 +565,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         };
       }
 
-      // One card per box: its highest-ranked open alert. Cancelled and closed requests stay in the history only.
+      // One card per box: its NEWEST open alert, kept in rank order. Cancelled and closed requests stay in the history only.
       function buildAlerts(feed) {
-        const seen = new Set();
-        const out = [];
-        for (const item of feed) {
-          if (seen.has(item.box_id) || item.withdrawn || item.event === 'CANCEL' || item.status === 'Closed') continue;
-          seen.add(item.box_id);
-          out.push(toAlert(item, feed));
+        const open = feed.filter(item => !item.withdrawn && item.event !== 'CANCEL' && item.status !== 'Closed');
+        const when = item => Date.parse(item.received_at) || Date.parse(item.pressed_at) || 0;
+        const newest = new Map();
+        for (const item of open) {
+          const cur = newest.get(item.box_id);
+          if (!cur || when(item) > when(cur) || (when(item) === when(cur) && Number(item.id) > Number(cur.id))) newest.set(item.box_id, item);
         }
-        return out;
+        return open.filter(item => newest.get(item.box_id) === item).map(item => toAlert(item, feed));
       }
 
       const STEPS = ['New', 'Assigned', 'Reached', 'Closed'];
