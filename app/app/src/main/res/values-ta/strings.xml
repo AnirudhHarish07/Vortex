@@ -270,4 +270,21 @@
     <string name="sec_home">வீடு</string>
     <string name="yes">ஆம்</string>
     <string name="no">இல்லை</string>
+    <string name="box_sync_title">முதன்மைப் பெட்டி</string>
+    <string name="box_sync_idle_new">இன்னும் இணைக்கப்படவில்லை. புளூடூத் மூலம் பெட்டியைத் தேட Sync அழுத்தவும்.</string>
+    <string name="box_sync_idle_paired">%1$s இணைக்கப்பட்டுள்ளது. இணைக்க Sync அழுத்தவும்.</string>
+    <string name="box_sync_pairing">அருகில் பெட்டியைத் தேடுகிறது… அதை இயக்கத்தில் அருகே வைக்கவும்.</string>
+    <string name="box_sync_connecting">பெட்டியுடன் இணைக்கிறது…</string>
+    <string name="box_sync_ok">%1$s உடன் இணைந்தது. அவசரம் தாவல் இப்போது உங்கள் ரிமோட்டாக வேலை செய்யும்.</string>
+    <string name="box_sync_fail_connect">இணைக்கப்பட்டது, ஆனால் பெட்டி பதிலளிக்கவில்லை. அருகில் சென்று மீண்டும் முயலவும்.</string>
+    <string name="box_fail_notfound">பெட்டி கிடைக்கவில்லை. அதை இயக்கி, அருகில் கொண்டு வந்து மீண்டும் முயலவும்.</string>
+    <string name="box_fail_pairing">இணைப்பு முடியவில்லை. மீண்டும் முயன்று இணைப்புக் கோரிக்கையை ஏற்கவும்.</string>
+    <string name="btn_box_sync">பெட்டியுடன் ஒத்திசை</string>
+    <string name="btn_box_resync">இணைப்பை மீண்டும் சரிபார்</string>
+    <string name="remote_title">பெட்டி ரிமோட்</string>
+    <string name="remote_connected">இணைந்தது</string>
+    <string name="remote_not_synced">ஒத்திசையவில்லை</string>
+    <string name="remote_hint_connected">உங்கள் ரிமோட்டில் உள்ள அதே பொத்தான்கள். மொபைல் சிக்னல் அல்லது இணையம் இல்லாமலும் வேலை செய்யும்.</string>
+    <string name="remote_hint_sync">இந்தப் பொத்தான்களை ரிமோட்டாகப் பயன்படுத்த பெட்டியுடன் ஒருமுறை ஒத்திசைக்கவும்.</string>
+    <string name="place_SHOP">கடை</string>
 </resources>

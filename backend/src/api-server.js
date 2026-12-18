@@ -558,7 +558,7 @@ app.all('/api/sync', authorizeSync, async (req, res, next) => {
 })
 
 // ---- Public map data for the phone app (no personal data) ---------------------------------------
-const placeTypes = new Set(['HOSPITAL', 'MEDICAL', 'FIRE', 'NGO'])
+const placeTypes = new Set(['HOSPITAL', 'MEDICAL', 'FIRE', 'NGO', 'SHOP'])
 const hazardKinds = new Set(['FLOOD', 'FIRE', 'CYCLONE', 'ROAD_BLOCKED', 'POWER_OUTAGE', 'OTHER'])
 
 function coords(body) {
@@ -572,7 +572,7 @@ function placeFrom(body) {
   const name = String(body?.name ?? '').trim()
   const type = String(body?.type ?? '').toUpperCase()
   if (!name || name.length > 200) throw invalid('name is required (at most 200 characters)')
-  if (!placeTypes.has(type)) throw invalid('type must be HOSPITAL, MEDICAL, FIRE, or NGO')
+  if (!placeTypes.has(type)) throw invalid('type must be HOSPITAL, MEDICAL, FIRE, NGO, or SHOP')
   return { name, type, ...coords(body), phone: String(body?.phone ?? '').trim().slice(0, 60), updated_at: now() }
 }
 

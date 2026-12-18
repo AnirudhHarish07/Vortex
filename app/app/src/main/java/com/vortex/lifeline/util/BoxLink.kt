@@ -6,7 +6,10 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
@@ -15,7 +18,10 @@ import androidx.core.content.ContextCompat
 import com.vortex.lifeline.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import java.io.IOException
 import java.util.UUID
 
@@ -30,6 +36,8 @@ enum class BoxEvent(val button: Int, @StringRes val labelRes: Int) {
 }
 
 data class BoxResult(val ok: Boolean, val message: String)
+
+enum class PairResult { PAIRED, NOT_FOUND, FAILED }
 
 enum class BoxState { NO_BLUETOOTH, NEED_PERMISSION, BLUETOOTH_OFF, NOT_PAIRED, PAIRED }
 
@@ -58,6 +66,11 @@ class BoxLink(private val ctx: Context) {
 
     fun hasPermission() = Build.VERSION.SDK_INT < 31 ||
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+
+    /** Needed to look for the box. On Android 11 and older, scanning needs the location permission instead. */
+    fun hasScanPermission() = if (Build.VERSION.SDK_INT >= 31)
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
+    else ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     private fun adapter(): BluetoothAdapter? = ctx.getSystemService(BluetoothManager::class.java)?.adapter
 
@@ -139,5 +152,89 @@ class BoxLink(private val ctx: Context) {
             if (n == 3) return buf[1] == seq && buf[2] == button
         }
         return false
+    }
+
+    /**
+     * Looks for the box nearby and pairs with it, so the user never has to open Android's Bluetooth
+     * settings. Android itself shows the pairing request, if one is needed.
+     */
+    @SuppressLint("MissingPermission")
+    suspend fun findAndPair(): PairResult {
+        val a = adapter() ?: return PairResult.FAILED
+        if (!hasPermission() || !hasScanPermission() || !a.isEnabled) return PairResult.FAILED
+        if (pairedBox() != null) return PairResult.PAIRED
+        return withTimeoutOrNull(45_000) {
+            suspendCancellableCoroutine<PairResult> { cont ->
+                var target: BluetoothDevice? = null
+                val receiver = object : BroadcastReceiver() {
+                    override fun onReceive(context: Context, intent: Intent) {
+                        when (intent.action) {
+                            BluetoothDevice.ACTION_FOUND -> {
+                                val d = device(intent) ?: return
+                                if (target == null && d.name == BOX_NAME) {
+                                    target = d
+                                    a.cancelDiscovery()
+                                    if (d.bondState == BluetoothDevice.BOND_BONDED) finish(PairResult.PAIRED)
+                                    else if (!d.createBond()) finish(PairResult.FAILED)
+                                }
+                            }
+                            BluetoothDevice.ACTION_BOND_STATE_CHANGED -> {
+                                val d = device(intent) ?: return
+                                if (d.address != target?.address) return
+                                when (intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1)) {
+                                    BluetoothDevice.BOND_BONDED -> {
+                                        prefs.edit().putString("addr", d.address).apply()
+                                        finish(PairResult.PAIRED)
+                                    }
+                                    BluetoothDevice.BOND_NONE -> finish(PairResult.FAILED)
+                                }
+                            }
+                            BluetoothAdapter.ACTION_DISCOVERY_FINISHED -> if (target == null) finish(PairResult.NOT_FOUND)
+                        }
+                    }
+
+                    private fun finish(r: PairResult) {
+                        runCatching { ctx.unregisterReceiver(this) }
+                        if (cont.isActive) cont.resume(r)
+                    }
+                }
+                val filter = IntentFilter().apply {
+                    addAction(BluetoothDevice.ACTION_FOUND)
+                    addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+                    addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED)
+                }
+                ContextCompat.registerReceiver(ctx, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
+                cont.invokeOnCancellation { runCatching { ctx.unregisterReceiver(receiver) }; runCatching { a.cancelDiscovery() } }
+                if (!a.startDiscovery()) { runCatching { ctx.unregisterReceiver(receiver) }; cont.resume(PairResult.FAILED) }
+            }
+        } ?: PairResult.NOT_FOUND
+    }
+
+    @Suppress("DEPRECATION")
+    private fun device(intent: Intent): BluetoothDevice? =
+        if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+        else intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
+
+    /**
+     * Opens a connection to the paired box and closes it again, sending nothing. True when the box
+     * answered, so the app knows it is in range and can act as a remote.
+     */
+    @SuppressLint("MissingPermission")
+    suspend fun connectOnce(): Boolean = withContext(Dispatchers.IO) {
+        val box = pairedBox() ?: return@withContext false
+        for (attempt in 1..3) {
+            var socket: BluetoothSocket? = null
+            try {
+                socket = box.createRfcommSocketToServiceRecord(SPP)
+                socket.connect()
+                return@withContext true
+            } catch (_: IOException) {
+                // The box drops Bluetooth for a few seconds while it uploads, so try again.
+            } finally {
+                runCatching { socket?.close() }
+            }
+            if (attempt < 3) delay(2_000)
+        }
+        false
     }
 }

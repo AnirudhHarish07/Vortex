@@ -44,6 +44,7 @@ import java.util.Date
 @Composable
 fun HomeScreen(
     vm: MainViewModel,
+    onSyncBox: () -> Unit,
     onOpenMedicalId: () -> Unit,
     onOpenEmergency: () -> Unit,
     onSos: () -> Unit,
@@ -156,6 +157,7 @@ fun HomeScreen(
             )
         }
 
+        BoxSyncCard(vm, onSync = onSyncBox)
         PowerCard(vm, onAskForHelp = onOpenEmergency)
 
         Glass(Modifier.fillMaxWidth(), delayMs = 100) {

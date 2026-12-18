@@ -1,6 +1,8 @@
 package com.vortex.lifeline.ui
 
 import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -97,9 +99,14 @@ private val PERMISSIONS = buildList {
     add(Manifest.permission.READ_PHONE_STATE)
     add(Manifest.permission.CALL_PHONE)
     add(Manifest.permission.SEND_SMS)
-    if (Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
+    if (Build.VERSION.SDK_INT >= 31) { add(Manifest.permission.BLUETOOTH_CONNECT); add(Manifest.permission.BLUETOOTH_SCAN) }
     if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
 }.toTypedArray()
+
+/** What the "Sync with box" button needs: nearby-devices on Android 12+, location (for scanning) before that. */
+private val BT_PERMISSIONS = if (Build.VERSION.SDK_INT >= 31)
+    arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
+else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
 
 fun hasPermission(ctx: Context, permission: String) =
     ContextCompat.checkSelfPermission(ctx, permission) == PackageManager.PERMISSION_GRANTED
@@ -133,6 +140,22 @@ fun LifeLineApp(vm: MainViewModel) {
         vm.refreshBox()
     }
     val requestPermissions = { launcher.launch(PERMISSIONS) }
+
+    // "Sync with box": ask for the Bluetooth permissions, ask to switch Bluetooth on, then pair and connect.
+    val enableBluetooth = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        vm.refreshBox(); vm.syncBox()
+    }
+    val startSync = {
+        val adapter = ctx.getSystemService(BluetoothManager::class.java)?.adapter
+        if (adapter != null && !adapter.isEnabled && BT_PERMISSIONS.all { hasPermission(ctx, it) }) {
+            enableBluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+        } else vm.syncBox()
+    }
+    val btLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        hasLocation = hasPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION)
+        vm.refreshBox(); startSync()
+    }
+    val syncBox = { if (BT_PERMISSIONS.all { hasPermission(ctx, it) }) startSync() else btLauncher.launch(BT_PERMISSIONS) }
 
     LaunchedEffect(Unit) {
         if (!hasLocation) requestPermissions()
@@ -169,9 +192,9 @@ fun LifeLineApp(vm: MainViewModel) {
                                 popEnterTransition = { fadeIn(tween(320)) },
                                 popExitTransition = { fadeOut(tween(160)) },
                             ) {
-                                composable(HOME) { HomeScreen(vm, onOpenMedicalId = { nav.navigate(MEDICAL_ID) }, onOpenEmergency = { nav.goTab(EMERGENCY) }, onSos = sendSos, onHint = sosHint) }
+                                composable(HOME) { HomeScreen(vm, onSyncBox = syncBox, onOpenMedicalId = { nav.navigate(MEDICAL_ID) }, onOpenEmergency = { nav.goTab(EMERGENCY) }, onSos = sendSos, onHint = sosHint) }
                                 composable(MAP) { MapScreen(vm, hasLocation, requestPermissions) }
-                                composable(EMERGENCY) { EmergencyScreen(vm, requestPermissions) }
+                                composable(EMERGENCY) { EmergencyScreen(vm, onSyncBox = syncBox) }
                                 composable(ME) { ProfileScreen(vm, onOpenMedicalId = { nav.navigate(MEDICAL_ID) }) }
                                 composable(MEDICAL_ID) { MedicalIdScreen(vm, onBack = { nav.popBackStack() }) }
                             }

@@ -58,10 +58,11 @@ data class CachedAlert(
 )
 
 enum class PlaceType(val label: String, val color: Int) {
-    HOSPITAL("Hospital", 0xFFD32F2F.toInt()),
-    MEDICAL("Medical", 0xFF2E7D32.toInt()),
+    HOSPITAL("Hospital", 0xFFE53935.toInt()),   // hospitals, clinics, doctors
+    MEDICAL("Medical", 0xFF2E9E5B.toInt()),     // pharmacies, the "medicals"
     FIRE("Fire & rescue", 0xFFEF6C00.toInt()),
-    NGO("NGO", 0xFF6A1B9A.toInt()),
+    NGO("NGO", 0xFF8E44AD.toInt()),
+    SHOP("Shop", 0xFFF2A900.toInt()),           // essential supplies: supermarkets, grocery, general stores
 }
 
 @Entity(tableName = "places", indices = [Index("lat"), Index("lon")])

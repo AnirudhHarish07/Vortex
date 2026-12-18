@@ -270,4 +270,21 @@
     <string name="sec_home">Home</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
+    <string name="box_sync_title">Main box</string>
+    <string name="box_sync_idle_new">Not connected yet. Tap Sync to find your box by Bluetooth.</string>
+    <string name="box_sync_idle_paired">%1$s is paired. Tap Sync to connect.</string>
+    <string name="box_sync_pairing">Looking for the box nearby… keep it switched on and close.</string>
+    <string name="box_sync_connecting">Connecting to the box…</string>
+    <string name="box_sync_ok">Connected to %1$s. The Emergency tab now works as your remote.</string>
+    <string name="box_sync_fail_connect">Paired, but the box did not answer. Move closer and try again.</string>
+    <string name="box_fail_notfound">The box was not found. Switch it on, bring it close and try again.</string>
+    <string name="box_fail_pairing">Pairing did not finish. Try again and accept the pairing request.</string>
+    <string name="btn_box_sync">Sync with box</string>
+    <string name="btn_box_resync">Check connection again</string>
+    <string name="remote_title">Box remote</string>
+    <string name="remote_connected">CONNECTED</string>
+    <string name="remote_not_synced">NOT SYNCED</string>
+    <string name="remote_hint_connected">Same buttons as your remote. Works with no mobile signal or internet.</string>
+    <string name="remote_hint_sync">Sync with the box once to use these buttons as your remote.</string>
+    <string name="place_SHOP">Shop</string>
 </resources>

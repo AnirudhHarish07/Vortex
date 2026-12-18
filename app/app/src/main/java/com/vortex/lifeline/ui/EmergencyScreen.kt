@@ -47,7 +47,7 @@ private val HOTLINES = listOf(
 )
 
 @Composable
-fun EmergencyScreen(vm: MainViewModel, requestPermissions: () -> Unit) {
+fun EmergencyScreen(vm: MainViewModel, onSyncBox: () -> Unit) {
     val ctx = LocalContext.current
     val signal by vm.signal.collectAsStateWithLifecycle()
     // UNKNOWN (no phone-state permission) still allows the call; the phone itself decides.
@@ -76,7 +76,7 @@ fun EmergencyScreen(vm: MainViewModel, requestPermissions: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F), contentColor = Color.White),
         ) { Text(stringResource(R.string.call_rescue), fontSize = 20.sp, fontWeight = FontWeight.Bold) }
 
-        BoxRequestCard(vm, requestPermissions)
+        BoxRequestCard(vm, onSyncBox)
 
         if (!canCall) {
             Glass(Modifier.fillMaxWidth()) {

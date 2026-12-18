@@ -22,7 +22,9 @@ import com.vortex.lifeline.net.SyncResult
 import com.vortex.lifeline.net.syncedFieldsDiffer
 import com.vortex.lifeline.util.BoxEvent
 import com.vortex.lifeline.util.BoxLink
+import com.vortex.lifeline.util.BoxState
 import com.vortex.lifeline.util.BoxStatus
+import com.vortex.lifeline.util.PairResult
 import com.vortex.lifeline.util.Geo
 import com.vortex.lifeline.util.LocationProvider
 import com.vortex.lifeline.util.Notify
@@ -47,6 +49,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -71,6 +74,11 @@ data class CloudUi(
     val step: LoginStep = LoginStep.IDLE,
     val error: String? = null,
 )
+
+enum class SyncPhase { IDLE, PAIRING, CONNECTING, CONNECTED, FAILED }
+
+/** Progress of the "Sync with box" button on the dashboard. */
+data class BoxSync(val phase: SyncPhase = SyncPhase.IDLE, val message: String = "")
 
 data class NearbyPlace(val place: Place, val distanceKm: Double, val bearing: Double)
 
@@ -152,7 +160,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val nearby: StateFlow<List<NearbyPlace>> = combine(fix, types, radiusKm) { f, t, r -> Triple(f, t, r) }
-        .flatMapLatest { (f, t, r) -> flow { emit(query(f, t, r.toDouble()).take(MAX_MARKERS)) } }
+        .flatMapLatest { (f, t, r) -> flow { emit(
+            // Nearest few of EACH kind, so a crowd of clinics can never hide the fire station or the NGO.
+            query(f, t, r.toDouble()).groupBy { it.place.placeType }
+                .flatMap { (_, list) -> list.take(MAX_PER_TYPE) }
+                .sortedBy { it.distanceKm },
+        ) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Closest place of each kind within 25 km, ignoring the map filters (shown on the Me tab). */
@@ -416,19 +429,70 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshBox() { _boxStatus.value = box.status() }
 
+    private val _boxSync = MutableStateFlow(BoxSync())
+    val boxSync: StateFlow<BoxSync> = _boxSync.asStateFlow()
+
+    /** The request currently being sent to the box, and the one it just confirmed, for button feedback. */
+    private val _boxSending = MutableStateFlow<BoxEvent?>(null)
+    val boxSending: StateFlow<BoxEvent?> = _boxSending.asStateFlow()
+    private val _boxSent = MutableStateFlow<BoxEvent?>(null)
+    val boxSent: StateFlow<BoxEvent?> = _boxSent.asStateFlow()
+
+    private fun syncFailed(text: String) { _boxSync.value = BoxSync(SyncPhase.FAILED, text); refreshBox() }
+
+    /**
+     * Finds the box, pairs with it if needed, and checks the link. The screen makes sure Bluetooth
+     * is on and the permissions are granted before calling this.
+     */
+    fun syncBox() {
+        val phase = _boxSync.value.phase
+        if (phase == SyncPhase.PAIRING || phase == SyncPhase.CONNECTING) return
+        viewModelScope.launch {
+            var st = box.status()
+            when (st.state) {
+                BoxState.NO_BLUETOOTH -> return@launch syncFailed(t(R.string.box_no_bt))
+                BoxState.NEED_PERMISSION -> return@launch syncFailed(t(R.string.box_need_permission))
+                BoxState.BLUETOOTH_OFF -> return@launch syncFailed(t(R.string.box_bt_off))
+                BoxState.NOT_PAIRED -> {
+                    _boxSync.value = BoxSync(SyncPhase.PAIRING)
+                    when (box.findAndPair()) {
+                        PairResult.PAIRED -> {}
+                        PairResult.NOT_FOUND -> return@launch syncFailed(t(R.string.box_fail_notfound))
+                        PairResult.FAILED -> return@launch syncFailed(t(R.string.box_fail_pairing))
+                    }
+                    st = box.status()
+                }
+                BoxState.PAIRED -> {}
+            }
+            _boxSync.value = BoxSync(SyncPhase.CONNECTING)
+            if (box.connectOnce()) {
+                _boxSync.value = BoxSync(SyncPhase.CONNECTED, t(R.string.box_sync_ok, st.name.ifBlank { BoxLink.BOX_NAME }))
+            } else {
+                _boxSync.value = BoxSync(SyncPhase.FAILED, t(R.string.box_sync_fail_connect))
+            }
+            refreshBox()
+        }
+    }
+
     fun dismissBoxFailure() { _boxFailure.value = null }
 
     fun sendBox(event: BoxEvent) {
         if (_boxBusy.value) { say(t(R.string.box_busy)); return }
         viewModelScope.launch {
             _boxBusy.value = true
-            say(t(R.string.box_contacting))
+            _boxSending.value = event
+            _boxSent.value = null
             val result = box.send(event)
             _boxBusy.value = false
+            _boxSending.value = null
             say(result.message)
             if (result.ok) {
                 _boxFailure.value = null
+                _boxSent.value = event
+                _boxSync.value = BoxSync(SyncPhase.CONNECTED, t(R.string.box_sync_ok, BoxLink.BOX_NAME))
+                launch { delay(2_500); if (_boxSent.value == event) _boxSent.value = null }
             } else {
+                _boxSync.value = BoxSync(SyncPhase.FAILED, result.message)
                 _boxFailure.value = event
                 // A request that silently did not arrive is dangerous, so make noise about it.
                 Notify.show(
@@ -441,6 +505,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private companion object {
-        const val MAX_MARKERS = 150
+        const val MAX_PER_TYPE = 30
     }
 }

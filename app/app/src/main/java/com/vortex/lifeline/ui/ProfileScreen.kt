@@ -72,6 +72,7 @@ fun placeTypeLabel(t: PlaceType) = stringResource(
         PlaceType.MEDICAL -> R.string.place_MEDICAL
         PlaceType.FIRE -> R.string.place_FIRE
         PlaceType.NGO -> R.string.place_NGO
+        PlaceType.SHOP -> R.string.place_SHOP
     },
 )
 

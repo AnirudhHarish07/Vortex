@@ -2,8 +2,6 @@ package com.vortex.lifeline.ui
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.drawable.ShapeDrawable
-import android.graphics.drawable.shapes.OvalShape
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -57,6 +55,11 @@ import com.vortex.lifeline.util.Route
 import com.vortex.lifeline.util.tr
 import org.osmdroid.tileprovider.cachemanager.CacheManager
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.asImageBitmap
+import android.graphics.drawable.Drawable
+import com.vortex.lifeline.util.MapIcons
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
@@ -66,10 +69,9 @@ import org.osmdroid.views.overlay.Polyline
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-private val mapButton @Composable get() = ButtonDefaults.buttonColors(containerColor = Color(0xE60A2431), contentColor = Ocean.Green)
-
-private const val PURPLE_BOX = 0xFF4527A0.toInt()
 private const val BLUE_ME = 0xFF1976D2.toInt()
+
+private val mapButton @Composable get() = ButtonDefaults.buttonColors(containerColor = Color(0xE60A2431), contentColor = Ocean.Green)
 
 private fun hazardColor(kind: String): Int = when (kind.uppercase()) {
     "FLOOD" -> 0xFF1565C0
@@ -135,6 +137,10 @@ fun MapScreen(vm: MainViewModel, hasLocation: Boolean, requestPermissions: () ->
                     selected = t in types,
                     onClick = { vm.types.value = if (t in types) types - t else types + t },
                     label = { Text(placeTypeLabel(t)) },
+                    leadingIcon = {
+                        val icon = remember(t) { MapIcons.bitmap(ctx, t).asImageBitmap() }
+                        Image(icon, null, Modifier.size(22.dp))
+                    },
                 )
             }
         }
@@ -164,11 +170,11 @@ fun MapScreen(vm: MainViewModel, hasLocation: Boolean, requestPermissions: () ->
                     route?.let { r -> m.overlays.add(routeLine(m, r)) }
                     val bl = profile?.boxLat
                     val bo = profile?.boxLon
-                    if (bl != null && bo != null) m.overlays.add(dot(m, bl, bo, m.context.tr(R.string.map_box_marker), PURPLE_BOX, 40))
+                    if (bl != null && bo != null) m.overlays.add(pin(m, bl, bo, m.context.tr(R.string.map_box_marker), MapIcons.box(m.context)))
                     nearby.forEach { n ->
-                        m.overlays.add(dot(m, n.place.lat, n.place.lon, n.place.name, n.place.placeType.color, 30) { selected = n; selectedHazard = null })
+                        m.overlays.add(pin(m, n.place.lat, n.place.lon, n.place.name, MapIcons.drawable(m.context, n.place.placeType)) { selected = n; selectedHazard = null })
                     }
-                    m.overlays.add(dot(m, fix.lat, fix.lon, m.context.tr(R.string.map_you_marker), BLUE_ME, 34))
+                    m.overlays.add(pin(m, fix.lat, fix.lon, m.context.tr(R.string.map_you_marker), MapIcons.me(m.context)))
                     m.invalidate()
                 },
             )
@@ -197,7 +203,13 @@ fun MapScreen(vm: MainViewModel, hasLocation: Boolean, requestPermissions: () ->
                 route?.let { RouteCard(it, onHide = vm::clearRoute) }
                 BoxCard(fix, profile?.boxLat, profile?.boxLon, onSetHere = vm::setBoxHere)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { map?.controller?.animateTo(GeoPoint(fix.lat, fix.lon)) }, colors = mapButton) { Text(stringResource(R.string.btn_my_location)) }
+                    Button(
+                        onClick = {
+                            // Without location permission the phone's own permission prompt appears first.
+                            if (!hasLocation) requestPermissions() else map?.controller?.animateTo(GeoPoint(fix.lat, fix.lon))
+                        },
+                        colors = mapButton,
+                    ) { Text(stringResource(R.string.btn_my_location)) }
                     Button(onClick = { map?.let { saveAreaOffline(ctx, it) } }, colors = mapButton) { Text(stringResource(R.string.btn_save_area)) }
                 }
             }
@@ -276,17 +288,15 @@ private fun navigateTo(ctx: Context, n: NearbyPlace) {
         .onFailure { Toast.makeText(ctx, ctx.tr(R.string.no_maps_app), Toast.LENGTH_SHORT).show() }
 }
 
-/** Colored dot marker, so no image assets are needed. */
-private fun dot(
-    m: MapView, lat: Double, lon: Double, title: String, color: Int, size: Int,
+/** A marker with one of the icons drawn in MapIcons (hospital, medical, fire, NGO, shop, box, you). */
+private fun pin(
+    m: MapView, lat: Double, lon: Double, title: String, icon: Drawable,
     onClick: (() -> Unit)? = null,
 ): Marker = Marker(m).apply {
     position = GeoPoint(lat, lon)
     this.title = title
     setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-    icon = ShapeDrawable(OvalShape()).apply {
-        setIntrinsicWidth(size); setIntrinsicHeight(size); paint.color = color
-    }
+    this.icon = icon
     if (onClick != null) setOnMarkerClickListener { _, _ -> onClick(); true }
 }
 

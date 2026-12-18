@@ -35,14 +35,20 @@ fun parseHazards(arr: JSONArray): List<Hazard> = (0 until arr.length()).map { i 
  * backend/scripts/import-osm-places.js) so the map is useful on first launch with no network.
  * When the server has its own list, that replaces the bundled one.
  */
+/** Bump when app/src/main/assets/places.json is regenerated. */
+private const val ASSET_VERSION = 3
+
 class MapDataRepository(private val ctx: Context, private val db: AppDatabase) {
     private val prefs = ctx.applicationContext.getSharedPreferences("mapdata", Context.MODE_PRIVATE)
 
+    /** Loads the bundled list the first time, and again whenever a new app version ships a newer list. */
     suspend fun seedIfEmpty() {
-        if (db.placeDao().count() > 0) return
+        val current = prefs.getInt("assetVersion", 0)
+        if (db.placeDao().count() > 0 && current >= ASSET_VERSION) return
         runCatching {
             val text = ctx.assets.open("places.json").bufferedReader().use { it.readText() }
-            db.placeDao().insertAll(parsePlaces(JSONArray(text)))
+            db.placeDao().replaceAll(parsePlaces(JSONArray(text)))
+            prefs.edit().putInt("assetVersion", ASSET_VERSION).putLong("placesAt", 0L).apply()
         }
     }
 

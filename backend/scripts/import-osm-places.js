@@ -1,4 +1,4 @@
-// Downloads hospitals, clinics, pharmacies, fire stations and NGOs from OpenStreetMap (Overpass API).
+// Downloads hospitals, clinics and pharmacies ("medicals"), fire stations, NGOs and essential shops from OpenStreetMap (Overpass API).
 //
 //   node scripts/import-osm-places.js --bbox 12.85,80.05,13.30,80.35 --out places.json
 //   node scripts/import-osm-places.js --bbox 12.85,80.05,13.30,80.35 --db        (also upserts into the backend database)
@@ -17,7 +17,9 @@ const area = `(${bbox.join(',')})`
 const query = `[out:json][timeout:120];
 (
   nwr["amenity"="hospital"]${area};
-  nwr["amenity"~"^(clinic|pharmacy|doctors)$"]${area};
+  nwr["amenity"~"^(clinic|doctors)$"]${area};
+  nwr["amenity"="pharmacy"]${area};
+  nwr["shop"~"^(supermarket|convenience|general|department_store|grocery|wholesale)$"]${area};
   nwr["amenity"="fire_station"]${area};
   nwr["office"="ngo"]${area};
   nwr["amenity"="social_facility"]${area};
@@ -26,13 +28,14 @@ out center tags;`
 
 function classify(tags) {
   if (tags.amenity === 'hospital') return 'HOSPITAL'
-  if (['clinic', 'pharmacy', 'doctors'].includes(tags.amenity)) return 'MEDICAL'
+  if (['clinic', 'doctors', 'pharmacy'].includes(tags.amenity)) return 'MEDICAL'
   if (tags.amenity === 'fire_station') return 'FIRE'
   if (tags.office === 'ngo' || tags.amenity === 'social_facility') return 'NGO'
+  if (tags.shop) return 'SHOP'
   return null
 }
 
-const response = await axios.post('https://overpass-api.de/api/interpreter', new URLSearchParams({ data: query }), {
+const response = await axios.post(process.env.OVERPASS_URL || 'https://overpass-api.de/api/interpreter', new URLSearchParams({ data: query }), {
   timeout: 150_000, headers: { 'User-Agent': 'vortex-lifeline-import/1.0' },
 })
 
