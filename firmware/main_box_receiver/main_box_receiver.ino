@@ -17,6 +17,7 @@
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <esp_system.h>
+#include <esp_bt.h>         // esp_bt_controller_mem_release
 #include <esp_mac.h>        // esp_read_mac / ESP_MAC_BT
 
 // Defined before any function so the Arduino auto-prototypes can see it
@@ -41,20 +42,32 @@ BluetoothSerial SerialBT;
 // Only this remote may connect. Flash remote_transmitter.ino, read the line
 // "[REMOTE] For the box use: {...}" in its Serial Monitor and paste it here.
 // All zeros = allow ANY device (not recommended).
-const uint8_t ALLOWED_REMOTE_MAC[6] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+const uint8_t ALLOWED_REMOTE_MAC[6] = {0x38, 0x3E, 0x51, 0x6E, 0x25, 0x4A};   // remote 38:3E:51:6E:25:4A
 
 volatile bool btAuthorized = false;     // current client is the allowed remote
 volatile bool btRejectPending = false;  // an unknown device connected: drop it
+
+// Optional: the LifeLine phone app may also send requests (it acts like a remote button).
+// Pair the phone with this box, connect once, then read the line
+// "[BOX] Bluetooth client XX:XX:XX:XX:XX:XX REJECTED" in this Serial Monitor and paste the
+// address here. All zeros = no phone allowed.
+const uint8_t ALLOWED_PHONE_MAC[6] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
 bool macRestrictionOn() {
   for (int i = 0; i < 6; i++) if (ALLOWED_REMOTE_MAC[i]) return true;
   return false;
 }
 
+bool phoneMacSet() {
+  for (int i = 0; i < 6; i++) if (ALLOWED_PHONE_MAC[i]) return true;
+  return false;
+}
+
 void btEvent(esp_spp_cb_event_t event, esp_spp_cb_param_t *param) {
   if (event == ESP_SPP_SRV_OPEN_EVT) {                 // a device connected to us
     const uint8_t *a = param->srv_open.rem_bda;
-    bool ok = !macRestrictionOn() || memcmp(a, ALLOWED_REMOTE_MAC, 6) == 0;
+    bool ok = !macRestrictionOn() || memcmp(a, ALLOWED_REMOTE_MAC, 6) == 0 ||
+                (phoneMacSet() && memcmp(a, ALLOWED_PHONE_MAC, 6) == 0);
     btAuthorized = ok;
     btRejectPending = !ok;
     Serial.printf("[BOX] Bluetooth client %02X:%02X:%02X:%02X:%02X:%02X %s\n",
@@ -144,6 +157,7 @@ bool postAlert(const PendingAlert &a) {
   bool https = String(BACKEND_URL).startsWith("https");
   if (https) {
     secure.setInsecure();      // skips certificate check; load the server CA for production
+    secure.setHandshakeTimeout(20);   // seconds; Render may be slow to wake
     http.begin(secure, BACKEND_URL);
   } else {
     http.begin(BACKEND_URL);
@@ -153,6 +167,16 @@ bool postAlert(const PendingAlert &a) {
   http.addHeader("x-device-token", DEVICE_TOKEN);
   int code = http.POST((uint8_t*)body, strlen(body));
   Serial.printf("[BOX] backend POST msg=%lu -> HTTP %d\n", (unsigned long)a.msg, code);
+  if (code < 0) {
+    char tlsErr[100] = "";
+    if (https) secure.lastError(tlsErr, sizeof(tlsErr));
+    Serial.printf("[BOX]   error: %s | TLS: %s\n", http.errorToString(code).c_str(), tlsErr);
+    Serial.printf("[BOX]   IP %s  RSSI %d dBm  free heap %u bytes\n",
+                  WiFi.localIP().toString().c_str(), WiFi.RSSI(), (unsigned)ESP.getFreeHeap());
+    IPAddress ip;
+    Serial.printf("[BOX]   DNS lookup of server: %s\n",
+                  WiFi.hostByName("vortex-pgfo.onrender.com", ip) == 1 ? ip.toString().c_str() : "FAILED");
+  }
   http.end();
   // 2xx = stored. 4xx (bad data/token) will never succeed on retry, so drop it too.
   return (code >= 200 && code < 300) || (code >= 400 && code < 500);
@@ -170,13 +194,31 @@ void networkService() {
     }
     return;
   }
-  if (qCount == 0 || now - lastAttempt < RETRY_INTERVAL_MS) return;
-  lastAttempt = now;
-  if (postAlert(queueBuf[qHead])) {
+  if (qCount == 0 || (long)(now - lastAttempt) < 0) return;   // lastAttempt = next allowed time
+  if (SerialBT.available()) return;      // a remote packet is arriving: handle it first
+
+  // HTTPS needs more RAM than is free while the Bluetooth stack is running.
+  // Switch Bluetooth off for the upload, then bring it back. The remote
+  // reconnects on its own and retries any press made in the meantime.
+  Serial.printf("[BOX] pausing Bluetooth for upload (free heap %u)\n", (unsigned)ESP.getFreeHeap());
+  SerialBT.end();
+  btAuthorized = false;
+  delay(200);
+  Serial.printf("[BOX] heap with Bluetooth off: %u\n", (unsigned)ESP.getFreeHeap());
+
+  bool allSent = true;
+  while (qCount > 0) {
+    if (!postAlert(queueBuf[qHead])) { allSent = false; break; }
     qHead = (qHead + 1) % QUEUE_SIZE;
     qCount--;
-    lastAttempt = 0;           // send the next queued alert right away
   }
+
+  SerialBT.register_callback(btEvent);
+  if (SerialBT.begin(BOX_BT_NAME)) Serial.println("[BOX] Bluetooth back on");
+  else Serial.println("[BOX] Bluetooth restart FAILED");
+
+  // After a failure wait longer so Bluetooth isn't repeatedly taken down
+  lastAttempt = allSent ? millis() : millis() + 12000;
 }
 
 #define PIN_STATUS_LED 2     // -1 disables
@@ -222,12 +264,18 @@ void setup() {
   delay(300);
   if (PIN_STATUS_LED >= 0) pinMode(PIN_STATUS_LED, OUTPUT);
 
+  // We only use Bluetooth Classic: give the unused BLE memory back so the
+  // HTTPS (TLS) upload has enough heap. Must run before SerialBT.begin().
+  esp_bt_controller_mem_release(ESP_BT_MODE_BLE);
+  Serial.printf("[BOX] free heap at start: %u bytes\n", (unsigned)ESP.getFreeHeap());
+
   SerialBT.register_callback(btEvent);         // checks who connects (MAC allow-list)
   if (!SerialBT.begin(BOX_BT_NAME)) {          // slave: waits for the remote
     Serial.println("[BOX] Bluetooth init FAILED");
     while (true) delay(1000);
   }
-  Serial.printf("[BOX] Bluetooth ready as \"%s\"\n", BOX_BT_NAME);
+  Serial.printf("[BOX] Bluetooth ready as \"%s\"  (free heap %u bytes)\n",
+                BOX_BT_NAME, (unsigned)ESP.getFreeHeap());
 
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
